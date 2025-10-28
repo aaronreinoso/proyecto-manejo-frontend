@@ -34,7 +34,7 @@ Antes de comenzar:
 1. Haz un fork del repositorio
 2. Clona tu fork:
    ```bash
-   git clone https://github.com/tu-usuario/proyecto-manejo-frontend.git
+   git clone https://github.com/aaronreinoso/proyecto-manejo-frontend.git
    cd proyecto-manejo-frontend
    ```
 3. Agrega el repositorio original como upstream:
@@ -43,7 +43,7 @@ Antes de comenzar:
    ```
 4. Instala las dependencias:
    ```bash
-   npm install
+   pnpm install
    ```
 5. Crea una rama para tus cambios:
    ```bash
@@ -142,8 +142,8 @@ Mientras los prerequisitos arriba deben ser satisfechos antes de que tus pull re
 
 4. **Ejecuta los tests** para asegurar que no rompiste nada:
    ```bash
-   npm run test
-   npm run lint
+   pnpm run test
+   pnpm run lint
    ```
 
 5. **Haz commit de tus cambios** usando mensajes descriptivos:
@@ -157,7 +157,7 @@ Mientras los prerequisitos arriba deben ser satisfechos antes de que tus pull re
    git push origin feature/mi-nueva-feature
    ```
 
-7. **Abre un Pull Request** desde tu rama hacia `main` del repositorio original
+7. **Abre un Pull Request** desde tu rama hacia `develop` del repositorio original
 
 ## Guías de Estilo
 
@@ -264,14 +264,6 @@ Este proyecto usa los siguientes labels:
 ### Revisión de Código
 
 Todos los envíos, incluyendo envíos de miembros del proyecto, requieren revisión. Usamos GitHub pull requests para este propósito. Consulta la [documentación de GitHub](https://help.github.com/articles/about-pull-requests/) para más información sobre el uso de pull requests.
-
-### Comunidad
-
-¿Tienes preguntas? Únete a nuestra comunidad:
-
-- Abre un [Discussion](../../discussions) en GitHub
-- Únete a nuestro servidor de Discord (si aplica)
-- Síguenos en Twitter (si aplica)
 
 ## Reconocimientos
 
