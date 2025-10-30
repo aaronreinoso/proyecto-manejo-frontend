@@ -13,13 +13,12 @@ Sistema de gestión para escuela de manejo desarrollado con React, TypeScript y 
 - [Configuración](#configuración)
 - [Variables de Entorno](#variables-de-entorno)
 - [Desarrollo](#desarrollo)
-- [Build para Producción](#build-para-producción)
-- [Contribuir](#contribuir)
 - [Licencia](#licencia)
 
 ## Descripción
 
-Frontend del sistema de gestión para escuela de manejo que permite administrar estudiantes, instructores, vehículos, clases y exámenes. Construido con React 18 y TypeScript para garantizar un código robusto y mantenible.
+Este es un repositorio en el cual se desarrollará el Frontend para un sistema de gestión de cursos universitarios por facultades desarrollado con React y TypeScript. En este repositorio se proporcionará la interfaz de usuario, gestión de estado y comunicación con el backend
+
 
 ## Tecnologías
 
@@ -27,14 +26,13 @@ Frontend del sistema de gestión para escuela de manejo que permite administrar 
 - **TypeScript** - Superset de JavaScript con tipado estático
 - **Vite** - Build tool y dev server
 - **React Router** - Navegación entre páginas
-- **ESLint** - Linter para mantener calidad de código
 
 ## Requisitos Previos
 
 Antes de comenzar, asegúrate de tener instalado:
 
 - Node.js (versión 18 o superior)
-- npm o yarn
+- pnpm 
 - Git
 
 ## Instalación
@@ -49,7 +47,7 @@ cd proyecto-manejo-frontend
 2. Instala las dependencias:
 
 ```bash
-npm install
+pnpm install
 ```
 
 3. Configura las variables de entorno:
@@ -64,29 +62,11 @@ Edita el archivo `.env` con tus configuraciones.
 
 En el directorio del proyecto, puedes ejecutar:
 
-### `npm run dev`
+### `pnpm run dev`
 
-Inicia el servidor de desarrollo en modo watch. Abre [http://localhost:5173](http://localhost:5173) para verlo en el navegador.
+Abre el navegador en [http://localhost:5173](http://localhost:5173) La página se recargará automáticamente si haces cambios en el código.
 
-La página se recargará automáticamente si haces cambios en el código.
 
-### `npm run build`
-
-Compila la aplicación para producción en la carpeta `dist`.
-
-Optimiza la compilación para el mejor rendimiento. Los archivos son minificados y los nombres incluyen hashes.
-
-### `npm run preview`
-
-Previsualiza localmente la versión de producción después de ejecutar `npm run build`.
-
-### `npm run lint`
-
-Ejecuta ESLint para analizar el código y encontrar problemas.
-
-### `npm run lint:fix`
-
-Ejecuta ESLint y corrige automáticamente los problemas que sea posible.
 
 ## Estructura del Proyecto
 
@@ -97,7 +77,6 @@ proyecto-manejo-frontend/
 │   └── react.svg
 ├── src/
 │   ├── assets/
-│   ├── components/
 │   ├── App.tsx
 │   ├── App.css
 │   ├── main.tsx
@@ -113,32 +92,6 @@ proyecto-manejo-frontend/
 
 ## Configuración
 
-### ESLint
-
-El proyecto incluye configuración de ESLint para React y TypeScript. La configuración básica se encuentra en `.eslintrc.js`.
-
-Para una aplicación de producción, se recomienda habilitar reglas con type-aware:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      tseslint.configs.recommendedTypeChecked,
-      tseslint.configs.strictTypeChecked,
-      tseslint.configs.stylisticTypeChecked,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-  },
-])
-```
-
 ### Vite Plugins
 
 El proyecto usa `@vitejs/plugin-react` que utiliza Babel para Fast Refresh.
@@ -146,7 +99,7 @@ El proyecto usa `@vitejs/plugin-react` que utiliza Babel para Fast Refresh.
 Alternativamente, puedes usar `@vitejs/plugin-react-swc` que utiliza SWC para Fast Refresh, ofreciendo mejor rendimiento:
 
 ```bash
-npm install @vitejs/plugin-react-swc --save-dev
+pnpm install @vitejs/plugin-react-swc --save-dev
 ```
 
 Actualiza `vite.config.ts`:
@@ -178,7 +131,7 @@ VITE_APP_NAME=Sistema de Manejo
 1. Inicia el servidor de desarrollo:
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 2. Abre tu navegador en `http://localhost:5173`
@@ -187,43 +140,16 @@ npm run dev
 
 ### Buenas Prácticas
 
-- Usa componentes funcionales con hooks
 - Mantén los componentes pequeños y enfocados en una sola responsabilidad
 - Utiliza TypeScript para todos los archivos
-- Implementa lazy loading para rutas y componentes grandes
 - Documenta funciones y componentes complejos
 
-## Build para Producción
-
-Para crear una versión optimizada para producción:
-
-```bash
-npm run build
-```
-
-Los archivos optimizados se generarán en el directorio `dist/`.
-
-Para probar la versión de producción localmente:
-
-```bash
-npm run preview
-```
 
 ## Repositorio Backend
 
 Este frontend se conecta con el backend del proyecto. Encuentra el repositorio backend en:
 
 [proyecto-manejo-backend](https://github.com/tu-usuario/proyecto-manejo-backend)
-
-## Contribuir
-
-Las contribuciones son bienvenidas. Por favor, sigue estos pasos:
-
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/NuevaCaracteristica`)
-3. Commit tus cambios (`git commit -m 'Add: descripción del cambio'`)
-4. Push a la rama (`git push origin feature/NuevaCaracteristica`)
-5. Abre un Pull Request
 
 ### Convención de Commits
 
