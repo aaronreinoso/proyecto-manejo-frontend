@@ -30,61 +30,6 @@ Antes de comenzar:
 
 ### Configuración del Entorno de Desarrollo
 
-Leer el README.md y configurar el `.env`
-
-## ¿Cómo Puedo Contribuir?
-
-### Reportar Bugs
-
-Los bugs se rastrean como issues de GitHub. Antes de crear un nuevo issue de bug:
-
-**Verifica que el bug no haya sido reportado:**
-- Busca en los [issues existentes](../../issues)
-- Si encuentras un issue abierto que describe el mismo problema, agrega un comentario en lugar de crear uno nuevo
-- Utilizar la plantilla (ISSUE_TEMPLATE.md)
-
-### Sugerir Mejoras
-
-Las sugerencias de mejoras también se rastrean como issues de GitHub.
-
-**Antes de sugerir una mejora:**
-- Verifica que la sugerencia no exista ya
-- Asegúrate de que la mejora está alineada con los objetivos del proyecto
-
-**¿Cómo escribir una buena sugerencia de mejora?**
-
-- Utilizar la plantilla (ISSUE_TEMPLATE.md)
-
-### Pull Requests
-
-1. Sigue las [guías de estilo](#.github)
-2. Actualiza la documentación según sea necesario
-3. Vincula el issue relacionado en tu PR
-
-**Proceso de Pull Request:**
-
-1. Crea tu rama desde `develop`:
-   ```bash
-   git checkout -b feature/mi-feature main
-   ```
-2. Realiza tus cambios y commits
-3. Asegúrate de que todo funcione
-4. Push a tu rama:
-   ```bash
-   git push origin feature/mi-feature
-   ```
-5. Abre un Pull Request con:
-   - Título descriptivo
-   - Descripción detallada de los cambios
-   - Referencia al issue relacionado
-   - Capturas de pantalla si aplica
-   - Recuerda realizar tu PR hacia develop
-
-
-## Proceso de Desarrollo
-
-### Flujo de trabajo
-
 ### 1. Configuración Inicial
 ```bash
 # Clonar el repositorio
@@ -94,15 +39,19 @@ cd proyecto-manejo-frontend
 # Instalar dependencias
 pnpm install
 
-# Crear archivo de variables de entorno
-cp .env.example .env
-# Editar el archivo .env con tus configuraciones
+```
+
+### 2. Crear archivo de variables de entorno `.env`
+Sigue el ejemplo presente en el archivo `README.md` y configuralo segun tus credenciales.
+
+### 3. Levantar el proyecto
+```bash
 
 # Ejecutar la aplicación en modo desarrollo
 pnpm run dev
 ```
 
-### 2. Crear una Rama de Feature
+### 4. Crear una Rama de Feature
 ```bash
 # Cambiarse a la rama develop
 git checkout develop
@@ -113,11 +62,8 @@ git pull origin develop
 # Crear nueva rama desde develop
 git checkout -b feature/nombre-descriptivo
 ```
-### 4. Commit de Cambios
+### 5. Commit de Cambios
 ```bash
-# Ver archivos modificados
-git status
-
 # Agregar archivos al staging
 git add .
 
@@ -147,13 +93,38 @@ git push origin feature/nombre-descriptivo
 ```
 
 ### 7. Crear Pull Request
-
-1. Ve al repositorio en GitHub
-2. Haz clic en "Compare & pull request"
-3. **Asegúrate de que el PR apunte a la rama `develop`**
-4. Completa la descripción del PR usando la plantilla (PULL_REQUEST_TEMPLATE.md)
+1. Abre un Pull Request con:
+   - Título descriptivo
+   - Descripción detallada de los cambios
+   - Capturas de pantalla si aplica
+2. **Asegúrate de que el PR apunte a la rama `develop`**
+3. Sigue las [guías de estilo](#.github)
+4. Vincula el issue relacionado en tu PR
 5. Solicita revisión del equipo
 
+
+## ¿Cómo Puedo Contribuir?
+
+### Reportar Bugs
+
+Los bugs se rastrean como issues de GitHub. Antes de crear un nuevo issue de bug:
+
+**Verifica que el bug no haya sido reportado:**
+- Busca en los [issues existentes](../../issues)
+- Si encuentras un issue abierto que describe el mismo problema, agrega un comentario en lugar de crear uno nuevo
+- Utilizar la plantilla (ISSUE_TEMPLATE.md)
+
+### Sugerir Mejoras
+
+Las sugerencias de mejoras también se rastrean como issues de GitHub.
+
+**Antes de sugerir una mejora:**
+- Verifica que la sugerencia no exista ya
+- Asegúrate de que la mejora está alineada con los objetivos del proyecto
+
+**¿Cómo escribir una buena sugerencia de mejora?**
+
+- Utilizar la plantilla (ISSUE_TEMPLATE.md)
 
 ### Convenciones de Ramas
 
@@ -254,7 +225,6 @@ var calc = function(i) {
 ### Revisión de Código
 
 Todos los envíos, incluyendo envíos de miembros del proyecto, requieren revisión. Usamos GitHub pull requests para este propósito. Consulta la [documentación de GitHub](https://help.github.com/articles/about-pull-requests/) para más información sobre el uso de pull requests.
-
 
 ## Reconocimientos
 

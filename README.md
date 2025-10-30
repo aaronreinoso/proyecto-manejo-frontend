@@ -11,7 +11,6 @@ Sistema de gestión para escuela de manejo desarrollado con React, TypeScript y 
 - [Scripts Disponibles](#scripts-disponibles)
 - [Estructura del Proyecto](#estructura-del-proyecto)
 - [Configuración](#configuración)
-- [Variables de Entorno](#variables-de-entorno)
 - [Desarrollo](#desarrollo)
 - [Licencia](#licencia)
 
@@ -40,7 +39,7 @@ Antes de comenzar, asegúrate de tener instalado:
 1. Clona el repositorio:
 
 ```bash
-git clone https://github.com/tu-usuario/proyecto-manejo-frontend.git
+git clone https://github.com/aaronreinoso/proyecto-manejo-frontend.git
 cd proyecto-manejo-frontend
 ```
 
@@ -52,8 +51,10 @@ pnpm install
 
 3. Configura las variables de entorno:
 
-```bash
-cp .env.example .env
+```env
+
+....
+
 ```
 
 Edita el archivo `.env` con tus configuraciones.
@@ -115,15 +116,6 @@ export default defineConfig({
 
 **Nota:** El React Compiler actualmente no es compatible con SWC. Ver [este issue](https://github.com/vitejs/vite-plugin-react/issues/428) para seguir el progreso.
 
-## Variables de Entorno
-
-Crea un archivo `.env` en la raíz del proyecto con las siguientes variables:
-
-```env
-VITE_API_URL=http://localhost:3000/api
-VITE_APP_NAME=Sistema de Manejo
-```
-
 **Importante:** Todas las variables de entorno deben comenzar con el prefijo `VITE_` para estar disponibles en el código del cliente.
 
 ## Desarrollo
@@ -149,15 +141,8 @@ pnpm run dev
 
 Este frontend se conecta con el backend del proyecto. Encuentra el repositorio backend en:
 
-[proyecto-manejo-backend](https://github.com/tu-usuario/proyecto-manejo-backend)
+[proyecto-manejo-backend](https://github.com/aaronreinoso/proyecto-manejo-backend)
 
-### Convención de Commits
-
-- `Add:` para nuevas características
-- `Fix:` para corrección de bugs
-- `Update:` para actualizaciones
-- `Remove:` para eliminación de código
-- `Refactor:` para refactorización de código
 
 ## Licencia
 
