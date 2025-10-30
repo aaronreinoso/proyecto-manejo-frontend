@@ -16,7 +16,8 @@ Sistema de gestión para escuela de manejo desarrollado con React, TypeScript y 
 
 ## Descripción
 
-Frontend del sistema de gestión para escuela de manejo que permite administrar estudiantes, instructores, vehículos, clases y exámenes. Construido con React 18 y TypeScript para garantizar un código robusto y mantenible.
+Este es un repositorio en el cual se desarrollará el Frontend para un sistema de gestión de cursos universitarios por facultades desarrollado con React y TypeScript. En este repositorio se proporcionará la interfaz de usuario, gestión de estado y comunicación con el backend
+
 
 ## Tecnologías
 
@@ -24,14 +25,13 @@ Frontend del sistema de gestión para escuela de manejo que permite administrar 
 - **TypeScript** - Superset de JavaScript con tipado estático
 - **Vite** - Build tool y dev server
 - **React Router** - Navegación entre páginas
-- **ESLint** - Linter para mantener calidad de código
 
 ## Requisitos Previos
 
 Antes de comenzar, asegúrate de tener instalado:
 
 - Node.js (versión 18 o superior)
-- pnpm
+- pnpm 
 - Git
 
 ## Instalación
@@ -51,8 +51,10 @@ pnpm install
 
 3. Configura las variables de entorno:
 
-```bash
-cp .env.example .env
+```env
+
+....
+
 ```
 
 Edita el archivo `.env` con tus configuraciones.
@@ -63,15 +65,8 @@ En el directorio del proyecto, puedes ejecutar:
 
 ### `pnpm run dev`
 
-Inicia el servidor de desarrollo en modo watch. Abre [http://localhost:5173](http://localhost:5173) para verlo en el navegador.
+Abre el navegador en [http://localhost:5173](http://localhost:5173) La página se recargará automáticamente si haces cambios en el código.
 
-La página se recargará automáticamente si haces cambios en el código.
-
-### `pnpm run build`
-
-Compila la aplicación para producción en la carpeta `dist`.
-
-Optimiza la compilación para el mejor rendimiento. Los archivos son minificados y los nombres incluyen hashes.
 
 
 ## Estructura del Proyecto
@@ -83,7 +78,6 @@ proyecto-manejo-frontend/
 │   └── react.svg
 ├── src/
 │   ├── assets/
-│   ├── components/
 │   ├── App.tsx
 │   ├── App.css
 │   ├── main.tsx
@@ -98,32 +92,6 @@ proyecto-manejo-frontend/
 ```
 
 ## Configuración
-
-### ESLint
-
-El proyecto incluye configuración de ESLint para React y TypeScript. La configuración básica se encuentra en `.eslintrc.js`.
-
-Para una aplicación de producción, se recomienda habilitar reglas con type-aware:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      tseslint.configs.recommendedTypeChecked,
-      tseslint.configs.strictTypeChecked,
-      tseslint.configs.stylisticTypeChecked,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-  },
-])
-```
 
 ### Vite Plugins
 
@@ -164,11 +132,10 @@ pnpm run dev
 
 ### Buenas Prácticas
 
-- Usa componentes funcionales con hooks
 - Mantén los componentes pequeños y enfocados en una sola responsabilidad
 - Utiliza TypeScript para todos los archivos
-- Implementa lazy loading para rutas y componentes grandes
 - Documenta funciones y componentes complejos
+
 
 ## Repositorio Backend
 
