@@ -1,7 +1,4 @@
 # Proyecto Manejo - Frontend
-
-Sistema de gestión para escuela de manejo desarrollado con React, TypeScript y Vite.
-
 ## Tabla de Contenidos
 
 - [Descripción](#descripción)
