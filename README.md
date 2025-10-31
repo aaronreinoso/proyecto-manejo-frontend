@@ -1,73 +1,159 @@
-# React + TypeScript + Vite
+# Proyecto Manejo - Frontend
+## Tabla de Contenidos
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+- [Descripción](#descripción)
+- [Tecnologías](#tecnologías)
+- [Requisitos Previos](#requisitos-previos)
+- [Instalación](#instalación)
+- [Scripts Disponibles](#scripts-disponibles)
+- [Estructura del Proyecto](#estructura-del-proyecto)
+- [Configuración](#configuración)
+- [Desarrollo](#desarrollo)
+- [Licencia](#licencia)
 
-Currently, two official plugins are available:
+## Descripción
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Este es un repositorio en el cual se desarrollará el Frontend para un sistema de gestión de cursos universitarios por facultades desarrollado con React y TypeScript. En este repositorio se proporcionará la interfaz de usuario, gestión de estado y comunicación con el backend
 
-## React Compiler
 
-The React Compiler is currently not compatible with SWC. See [this issue](https://github.com/vitejs/vite-plugin-react/issues/428) for tracking the progress.
+## Tecnologías
 
-## Expanding the ESLint configuration
+- **React 18** - Biblioteca de UI
+- **TypeScript** - Superset de JavaScript con tipado estático
+- **Vite** - Build tool y dev server
+- **React Router** - Navegación entre páginas
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Requisitos Previos
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Antes de comenzar, asegúrate de tener instalado:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- Node.js (versión 18 o superior)
+- pnpm 
+- Git
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Instalación
+
+1. Clona el repositorio:
+
+```bash
+git clone https://github.com/aaronreinoso/proyecto-manejo-frontend.git
+cd proyecto-manejo-frontend
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+2. Instala las dependencias:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+pnpm install
 ```
+
+3. Configura las variables de entorno:
+
+```env
+
+....
+
+```
+
+Edita el archivo `.env` con tus configuraciones.
+
+## Scripts Disponibles
+
+En el directorio del proyecto, puedes ejecutar:
+
+### `pnpm run dev`
+
+Abre el navegador en [http://localhost:5173](http://localhost:5173) La página se recargará automáticamente si haces cambios en el código.
+
+
+
+## Estructura del Proyecto
+
+```
+proyecto-manejo-frontend/
+├── public/
+│   ├── vite.svg
+│   └── react.svg
+├── src/
+│   ├── assets/
+│   ├── App.tsx
+│   ├── App.css
+│   ├── main.tsx
+│   └── index.css
+├── .eslintrc.js
+├── tsconfig.json
+├── tsconfig.app.json
+├── tsconfig.node.json
+├── vite.config.ts
+├── package.json
+└── README.md
+```
+
+## Configuración
+
+### Vite Plugins
+
+El proyecto usa `@vitejs/plugin-react` que utiliza Babel para Fast Refresh.
+
+Alternativamente, puedes usar `@vitejs/plugin-react-swc` que utiliza SWC para Fast Refresh, ofreciendo mejor rendimiento:
+
+```bash
+pnpm install @vitejs/plugin-react-swc --save-dev
+```
+
+Actualiza `vite.config.ts`:
+
+```typescript
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react-swc'
+
+export default defineConfig({
+  plugins: [react()],
+})
+```
+
+**Nota:** El React Compiler actualmente no es compatible con SWC. Ver [este issue](https://github.com/vitejs/vite-plugin-react/issues/428) para seguir el progreso.
+
+**Importante:** Todas las variables de entorno deben comenzar con el prefijo `VITE_` para estar disponibles en el código del cliente.
+
+## Desarrollo
+
+1. Inicia el servidor de desarrollo:
+
+```bash
+pnpm run dev
+```
+
+2. Abre tu navegador en `http://localhost:5173`
+
+3. Los cambios se reflejarán automáticamente gracias a Hot Module Replacement (HMR)
+
+### Buenas Prácticas
+
+- Mantén los componentes pequeños y enfocados en una sola responsabilidad
+- Utiliza TypeScript para todos los archivos
+- Documenta funciones y componentes complejos
+
+
+## Repositorio Backend
+
+Este frontend se conecta con el backend del proyecto. Encuentra el repositorio backend en:
+
+[proyecto-manejo-backend](https://github.com/aaronreinoso/proyecto-manejo-backend)
+
+
+## Licencia
+
+Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
+
+## Autor y Colaboradores
+
+Aaron Reinoso - [GitHub](https://github.com/aaronreinoso)
+Javier Peña  - [GitHub](https://github.com/javierpea)
+Kerly Chicaiza - [GitHub](https://github.com/kerly1811-mi)
+Henry Lagua - [GitHub](https://github.com/Hlagua)
+Pedro Supe - [GitHub](https://github.com/Daniel14S's)
+Melany Cevallos - [GitHub](https://github.com/SalyC15's)
+
+## Contacto
+
+Para preguntas o sugerencias, por favor abre un issue en el repositorio.
