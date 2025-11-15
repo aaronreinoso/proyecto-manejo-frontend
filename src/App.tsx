@@ -1,35 +1,29 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { Routes, Route, BrowserRouter } from "react-router-dom";
+import Landing from "./screens/Landing";
+import Login from "./screens/Login";
+import Home from "./screens/Home";
+import {AccesoDenegado} from "./screens/acceso-denegado";
+import ProtectedRoute from "./components/ProtrctedRoute";
+import Registro from "./screens/Registro";
 
-function App() {
-  const [count, setCount] = useState(0)
-
+export default function App() {
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+         <Route path="/registro" element={<Registro />} />
+        <Route
+          path="/home"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
+              <Home />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/acceso-denegado" element={<AccesoDenegado />} />
+        {/* Aquí puedes añadir <Route path="/register" ...> si amplías registro */}
+      </Routes>
+    </BrowserRouter>
+  );
 }
-
-export default App
