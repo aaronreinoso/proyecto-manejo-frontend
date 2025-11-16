@@ -43,6 +43,11 @@ const Login = () => {
       
       const data = response.data;
 
+    if (data.isActive === false) {
+        setError("Tu cuenta está inactiva. Contacta al administrador.");
+        return;
+      }
+
       // 4. Procesa el ROL (singular, no plural)
       const fetchedRole = data.rol;
       if (!fetchedRole) {
