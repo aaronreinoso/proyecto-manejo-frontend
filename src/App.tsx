@@ -8,16 +8,22 @@ import Registro from "./screens/Registro";
 import GestionUsuarios from "./screens/GestionUsuarios";
 import CrearUsuario from "./screens/CrearUsuario";
 
+// 📌 IMPORTS NUEVOS PARA EL MÓDULO DE EVENTOS
+import GestionEventos from "./screens/Eventos/GestionEventos";
+import CrearEvento from "./screens/Eventos/CrearEvento";
+import EventoDetalle from "./screens/Eventos/EventoDetalle";
+import ConfigurarEvento from "./screens/Eventos/ConfigurarEvento";
+
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/*rutas publicas */}
+        {/* rutas públicas */}
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
 
-        {/*rutas de admin y usuario */}
+        {/* rutas de admin y usuario */}
         <Route
           path="/home"
           element={
@@ -26,25 +32,64 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        {/*rutas de admin */}
+
+        {/* rutas de admin */}
         <Route
           path="/GestionUsuarios"
           element={
-            <ProtectedRoute allowedRoles={["Administrador",]}>
+            <ProtectedRoute allowedRoles={["Administrador"]}>
               <GestionUsuarios />
             </ProtectedRoute>
-          } />
+          }
+        />
 
-          <Route
+        <Route
           path="/CrearUsuario"
           element={
-            <ProtectedRoute allowedRoles={["Administrador",]}>
+            <ProtectedRoute allowedRoles={["Administrador"]}>
               <CrearUsuario />
             </ProtectedRoute>
-          } />
+          }
+        />
+
+        {/* 📌 RUTAS NUEVAS DEL MÓDULO DE EVENTOS */}
+        <Route
+          path="/GestionEventos"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador"]}>
+              <GestionEventos />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/CrearEvento"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador"]}>
+              <CrearEvento />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/Evento/:id"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador"]}>
+              <EventoDetalle />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/Evento/:id/configurar"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador"]}>
+              <ConfigurarEvento />
+            </ProtectedRoute>
+          }
+        />
 
         <Route path="/acceso-denegado" element={<AccesoDenegado />} />
-        {/* Aquí puedes añadir <Route path="/register" ...> si amplías registro */}
       </Routes>
     </BrowserRouter>
   );
