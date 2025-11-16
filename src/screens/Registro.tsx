@@ -1,9 +1,9 @@
 import ClientAxios from '@/config/axios';
-import { Colors } from '@/theme/Colors';
+import { Colors } from '@/theme/Colors'; // Asumiendo que este archivo existe en tu proyecto
 import { VStack } from "@chakra-ui/react";
 import {
     Box, Button, Field, Fieldset, Flex, Heading, Image, Input,
-    Text, Link as ChakraLink, Alert
+    Text, Link as ChakraLink, AlertRoot // Usando AlertRoot como en tu código
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
@@ -23,11 +23,9 @@ const Registro = () => {
     const [cedula, setCedula] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-
-    // *** MODIFICACIÓN ***
-    // Este estado ahora solo almacenará el ID del rol 'Usuario'
+    const [fecha_nacimiento, setFechaNacimiento] = useState(""); 
+    
     const [id_rol_usuario, setIdRolUsuario] = useState("");
-
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
 
@@ -42,7 +40,6 @@ const Registro = () => {
                 if (rolUsuario) {
                     setIdRolUsuario(rolUsuario.id_rol); // <-- Asignamos el ID
                 } else {
-                    // Error crítico: si no existe el rol 'Usuario' en la BD, no se puede registrar nadie.
                     setError("Error de configuración: No se encontró el rol 'Usuario'.");
                 }
             } catch (err) {
@@ -57,28 +54,28 @@ const Registro = () => {
         setError(null);
         setSuccess(null);
 
-        // Verificamos que todos los campos estén llenos
-        if (!nombres || !apellidos || !cedula || !email || !password) {
+        // --- VALIDACIÓN ACTUALIZADA ---
+        if (!nombres || !apellidos || !cedula || !email || !password || !fecha_nacimiento) {
             setError("Todos los campos son obligatorios.");
             return;
         }
 
-        // Verificamos que el ID del rol 'Usuario' se haya cargado
         if (!id_rol_usuario) {
             setError("Error de configuración de rol. No se puede registrar. Contacte al administrador.");
             return;
         }
 
         try {
-            // Usamos el DTO de tu backend: create-usuario.dto.ts
-            await ClientAxios.post("/usuario", { // Endpoint de creación es POST /usuario
+            // --- ENVÍO ACTUALIZADO ---
+            await ClientAxios.post("/usuario", { 
                 nombres,
                 apellidos,
                 cedula,
                 email,
                 password,
-                id_rol: id_rol_usuario, // <-- Enviamos el ID del rol 'Usuario' por defecto
-                perfil_completo: false, // Asumimos false al registrar
+                fecha_nacimiento, // <-- Campo añadido
+                id_rol: id_rol_usuario,
+                perfil_completo: false, 
             });
 
             setSuccess("¡Registro exitoso! Serás redirigido al login.");
@@ -149,6 +146,25 @@ const Registro = () => {
                                 />
                             </Field.Root>
 
+                            {/* --- CAMPO AÑADIDO --- */}
+                            <Field.Root>
+                                <Field.Label color={Colors.labelColor}>Fecha de Nacimiento</Field.Label>
+                                <Input
+                                    type="date" // Tipo 'date' para el selector de fecha
+                                    value={fecha_nacimiento}
+                                    onChange={(e) => setFechaNacimiento(e.target.value)}
+                                    borderRadius="md"
+                                    backgroundColor="white"
+                                    borderColor={Colors.inputBorder}
+                                    _focus={{ borderColor: Colors.focusBorder, boxShadow: `0 0 0 1px ${Colors.focusBorder}` }}
+                                    // Añadimos color al texto para que sea visible en Safari/Chrome
+                                    color="gray.800"
+                                    _dark={{ color: "white" }}
+                                />
+                            </Field.Root>
+                            {/* --- FIN CAMPO AÑADIDO --- */}
+
+
                             <Field.Root>
                                 <Field.Label color={Colors.labelColor}>Correo</Field.Label>
                                 <Input
@@ -178,8 +194,8 @@ const Registro = () => {
                             </Field.Root>
 
                             {/* Alertas sin AlertIcon */}
-                            {error && (<Alert.Root status="error" borderRadius="md">{error}</Alert.Root>)}
-                            {success && (<Alert.Root status="success" borderRadius="md">{success}</Alert.Root>)}
+                            {error && (<AlertRoot status="error" borderRadius="md">{error}</AlertRoot>)}
+                            {success && (<AlertRoot status="success" borderRadius="md">{success}</AlertRoot>)}
 
                             <Button type="submit" bg={Colors.primaryColor} color="white" _hover={{ bg: Colors.hoverColor }} size="lg" mt={2} disabled={!!success}>
                                 Registrarse
