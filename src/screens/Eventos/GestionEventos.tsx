@@ -1,9 +1,20 @@
-import { Box, Button, Table, Heading, Flex, Spinner, Center } from "@chakra-ui/react";
+import { Box, Button, Heading, Flex,  Input, Text, Table, Tag } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import ClientAxios from "@/config/axios";
-import { Colors } from "@/theme/Colors";
 import NavBar from "@/components/ui/NavBar";
+
+const UniversityColors = {
+    wine: "#800000",
+    darkWine: "#600000",
+    lightWine: "#F5E6E8",
+    white: "#FFFFFF",
+    black: "#1A1A1A",
+    lightGray: "#F8F9FA",
+    mediumGray: "#E2E8F0",
+    textSecondary: "#64748B",
+    borderColor: "#CBD5E0",
+};
 
 interface TipoEvento {
   id_tipo_evento: number;
@@ -14,7 +25,7 @@ interface TipoEvento {
 interface Evento {
   id_evento: number;
   nombre_evento: string;
-  tipo_evento: TipoEvento; // Objeto anidado correctamente tipado
+  tipo_evento: TipoEvento;
   estado: string;
 }
 
@@ -22,6 +33,7 @@ export default function GestionEventos() {
   const navigate = useNavigate();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     const fetchEventos = async () => {
@@ -37,96 +49,190 @@ export default function GestionEventos() {
     fetchEventos();
   }, []);
 
+  const eventosFiltrados = eventos.filter((e) =>
+    e.nombre_evento.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    e.tipo_evento.nombre_tipo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    e.estado.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <Box bg={Colors.pageBgColor} minH="100vh">
+    <Box bg={UniversityColors.lightGray} minH="100vh">
       <NavBar />
 
-      {/* Contenedor Flexible para centrar la tarjeta, similar a Registro.tsx */}
-      <Flex justify="center" px={4} pb={10}>
-        
-        {/* Tarjeta contenedora con estilos unificados */}
-        <Box 
-          w="100%" 
-          maxW="1000px" // Ancho máximo para que no se estire demasiado en pantallas grandes
-          bg={Colors.cardBgColor || "white"} // Fallback a blanco si cardBgColor no está definido
-          borderRadius="2xl" // Mismo borde redondeado que Registro
-          boxShadow="xl"     // Misma sombra que Registro
-          p={{ base: 6, md: 8 }} // Padding interno responsive
-        >
-          
-          {/* Cabecera interna de la tarjeta */}
-          <Flex justify="space-between" align="center" mb={6} wrap="wrap" gap={4}>
-            <Heading size="xl" color={Colors.labelColor}>
-              Gestión de Eventos
-            </Heading>
-            
-            <Button 
-              bg={Colors.primaryColor} 
-              color="white" 
-              _hover={{ bg: Colors.hoverColor || Colors.primaryColor, opacity: 0.9 }}
+      <Box py={6} px={{ base: 4, md: 8 }}>
+        <Box maxW="1400px" mx="auto">
+          {/* Header */}
+          <Flex 
+            justify="space-between" 
+            align={{ base: "stretch", md: "center" }}
+            mb={6}
+            gap={4}
+            direction={{ base: "column", md: "row" }}
+          >
+            <Box>
+              <Heading 
+                size="2xl"
+                color={UniversityColors.black}
+                fontWeight="700"
+                mb={2}
+              >
+                Gestión de Eventos
+              </Heading>
+              <Text color={UniversityColors.textSecondary} fontSize="md">
+                {eventosFiltrados.length} {eventosFiltrados.length === 1 ? 'evento' : 'eventos'} en el sistema
+              </Text>
+            </Box>
+
+            <Button
+              bg={UniversityColors.wine}
+              color={UniversityColors.white}
               onClick={() => navigate("/CrearEvento")}
+              size="lg"
+              fontWeight="600"
+              px={8}
+              _hover={{ 
+                bg: UniversityColors.darkWine,
+                transform: "translateY(-1px)",
+                boxShadow: "lg"
+              }}
+              transition="all 0.2s"
             >
               Crear Evento
             </Button>
           </Flex>
 
-          {loading ? (
-            <Center py={10}>
-              <Spinner size="xl" color={Colors.primaryColor} />
-            </Center>
-          ) : (
-            /* Table.Root es correcto para Chakra UI v3 */
-            <Table.Root>
-              <Table.Header>
-                <Table.Row>
-                  <Table.ColumnHeader color={Colors.labelColor} fontWeight="bold">Nombre</Table.ColumnHeader>
-                  <Table.ColumnHeader color={Colors.labelColor} fontWeight="bold">Tipo</Table.ColumnHeader>
-                  <Table.ColumnHeader color={Colors.labelColor} fontWeight="bold">Estado</Table.ColumnHeader>
-                  <Table.ColumnHeader color={Colors.labelColor} fontWeight="bold">Acciones</Table.ColumnHeader>
-                </Table.Row>
-              </Table.Header>
+          {/* Búsqueda */}
+          <Box mb={6}>
+            <Input
+              placeholder="Buscar por nombre, tipo o estado..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              bg={UniversityColors.white}
+              borderColor={UniversityColors.borderColor}
+              size="lg"
+              _focus={{ 
+                borderColor: UniversityColors.wine,
+                boxShadow: `0 0 0 1px ${UniversityColors.wine}`
+              }}
+            />
+          </Box>
 
-              <Table.Body>
-                {eventos.map((e) => (
-                  <Table.Row key={e.id_evento} _hover={{ bg: "gray.50" }}>
-                    <Table.Cell fontWeight="medium">{e.nombre_evento}</Table.Cell>
-                    
-                    {/* SOLUCIÓN DEL ERROR: Acceso correcto a la propiedad del objeto */}
-                    <Table.Cell>{e.tipo_evento.nombre_tipo}</Table.Cell>
-                    
-                    <Table.Cell>
-                      <Box 
-                        as="span" 
-                        px={3} 
-                        py={1} 
-                        borderRadius="full" 
-                        fontSize="xs" 
-                        fontWeight="bold"
-                        bg={e.estado === "Activo" ? "green.100" : "yellow.100"}
-                        color={e.estado === "Activo" ? "green.700" : "yellow.700"}
-                      >
-                        {e.estado}
-                      </Box>
-                    </Table.Cell>
-                    
-                    <Table.Cell>
-                      <Button
-                        size="sm"
-                        bg={Colors.primaryColor}
-                        color="white"
-                        _hover={{ bg: Colors.hoverColor || Colors.primaryColor, opacity: 0.9 }}
-                        onClick={() => navigate(`/Evento/${e.id_evento}`)}
-                      >
-                        Ver Detalle
-                      </Button>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Root>
-          )}
+          {/* Tabla */}
+          <Box
+            bg={UniversityColors.white}
+            borderRadius="xl"
+            overflow="hidden"
+            boxShadow="0 4px 6px rgba(0,0,0,0.07)"
+            border="1px solid"
+            borderColor={UniversityColors.borderColor}
+          >
+            {loading ? (
+              <Flex justify="center" align="center" py={16}>
+                <Text fontSize="lg" color={UniversityColors.textSecondary}>
+                  Cargando eventos...
+                </Text>
+              </Flex>
+            ) : (
+              <Box overflowX="auto">
+                <Table.Root size="md">
+                  <Table.Header>
+                    <Table.Row bg={UniversityColors.lightGray}>
+                      {["Nombre del Evento", "Tipo de Evento", "Estado", "Acciones"].map(
+                        (col) => (
+                          <Table.ColumnHeader
+                            key={col}
+                            color={UniversityColors.black}
+                            fontWeight="700"
+                            fontSize="sm"
+                            py={4}
+                            px={6}
+                            textTransform="uppercase"
+                            letterSpacing="wider"
+                          >
+                            {col}
+                          </Table.ColumnHeader>
+                        )
+                      )}
+                    </Table.Row>
+                  </Table.Header>
+
+                  <Table.Body>
+                    {eventosFiltrados.length === 0 ? (
+                      <Table.Row>
+                        <Table.Cell colSpan={4} py={12}>
+                          <Flex direction="column" align="center" gap={3}>
+                            <Text 
+                              color={UniversityColors.textSecondary}
+                              fontSize="lg"
+                              fontWeight="500"
+                            >
+                              {searchTerm ? "No se encontraron eventos con ese criterio de búsqueda" : "No hay eventos registrados en el sistema"}
+                            </Text>
+                          </Flex>
+                        </Table.Cell>
+                      </Table.Row>
+                    ) : (
+                      eventosFiltrados.map((evento, idx) => (
+                        <Table.Row
+                          key={evento.id_evento}
+                          _hover={{ bg: UniversityColors.lightGray }}
+                          borderBottom={idx !== eventosFiltrados.length - 1 ? "1px solid" : "none"}
+                          borderBottomColor={UniversityColors.mediumGray}
+                        >
+                          <Table.Cell py={4} px={6}>
+                            <Text fontWeight="600" color={UniversityColors.black}>
+                              {evento.nombre_evento}
+                            </Text>
+                          </Table.Cell>
+
+                          <Table.Cell py={4} px={6}>
+                            <Tag.Root 
+                              size="md"
+                              bg={UniversityColors.lightGray}
+                              borderRadius="full"
+                            >
+                              <Tag.Label fontWeight="600" color={UniversityColors.black}>
+                                {evento.tipo_evento.nombre_tipo}
+                              </Tag.Label>
+                            </Tag.Root>
+                          </Table.Cell>
+
+                          <Table.Cell py={4} px={6}>
+                            <Tag.Root 
+                              size="md"
+                              colorPalette={evento.estado === "Activo" ? "green" : "yellow"}
+                              borderRadius="full"
+                            >
+                              <Tag.Label fontWeight="600">
+                                {evento.estado}
+                              </Tag.Label>
+                            </Tag.Root>
+                          </Table.Cell>
+
+                          <Table.Cell py={4} px={6}>
+                            <Button
+                              size="sm"
+                              bg={UniversityColors.wine}
+                              color={UniversityColors.white}
+                              _hover={{ 
+                                bg: UniversityColors.darkWine,
+                              }}
+                              onClick={() => navigate(`/Evento/${evento.id_evento}`)}
+                              fontWeight="600"
+                            >
+                              Ver Detalle
+                            </Button>
+                          </Table.Cell>
+                        </Table.Row>
+                      ))
+                    )}
+                  </Table.Body>
+                </Table.Root>
+              </Box>
+            )}
+          </Box>
         </Box>
-      </Flex>
+      </Box>
     </Box>
   );
 }

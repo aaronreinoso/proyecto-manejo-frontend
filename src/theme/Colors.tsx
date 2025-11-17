@@ -1,11 +1,11 @@
-// Un tema azul/teal para tu proyecto de eventos
-const primaryColor = "#319795"; // teal.600
-const hoverColor = "#2C7A7B";   // teal.700
-const labelColor = "#2C7A7B";
-const cardBgColor = "#E6FFFA";  // teal.50
-const pageBgColor = "#B2F5EA";  // teal.200
-const inputBorder = "#81E6D9";  // teal.300
-const focusBorder = "#319795";  // teal.600
+// Colores oficiales de la universidad: Vino, Blanco, Negro y Gris
+const primaryColor = "#800000"; // Vino
+const hoverColor = "#800000";   // Vino oscuro
+const labelColor = "#1A1A1A";   // Negro
+const cardBgColor = "#ffffffff";  // Gris muy claro
+const pageBgColor = "#ffffffff";  // Blanco
+const inputBorder = "#493737ff";  // Gris claro
+const focusBorder = "#800000";  // Vino
 
 export const Colors = {
   primaryColor,
