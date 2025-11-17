@@ -18,6 +18,7 @@ interface GenericSelectProps {
   onChange?: (value: string) => void;
   label?: string;
   contentZIndex?: number | string;
+  disabled?: boolean;
 }
 
 const GenericSelect: React.FC<GenericSelectProps> = ({
@@ -29,6 +30,7 @@ const GenericSelect: React.FC<GenericSelectProps> = ({
   onChange,
   value,
   contentZIndex = "popover",
+  disabled,
 }) => {
   console.log("🚀 ~ items:", items);
   // build list collection
@@ -50,6 +52,7 @@ const GenericSelect: React.FC<GenericSelectProps> = ({
           : undefined
       }
       value={value !== undefined ? [value] : undefined}
+      disabled={disabled}
     >
       <Select.HiddenSelect />
       {label && <Select.Label color={"black"}>{label}</Select.Label>}
