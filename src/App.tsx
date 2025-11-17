@@ -8,12 +8,14 @@ import Registro from "./screens/Registro";
 import GestionUsuarios from "./screens/GestionUsuarios";
 import CrearUsuario from "./screens/CrearUsuario";
 
+
 // 📌 IMPORTS NUEVOS PARA EL MÓDULO DE EVENTOS
 import GestionEventos from "./screens/Eventos/GestionEventos";
 import CrearEvento from "./screens/Eventos/CrearEvento";
 import EventoDetalle from "./screens/Eventos/EventoDetalle";
 import ConfigurarEvento from "./screens/Eventos/ConfigurarEvento";
 import Perfil from "./screens/Perfil";
+import EditarEvento from "./screens/Eventos/EditarEvento";
 
 export default function App() {
   return (
@@ -80,13 +82,17 @@ export default function App() {
           path="/Evento/:id"
           element={
             <ProtectedRoute allowedRoles={["Administrador"]}>
-              <EventoDetalle />
+              <EditarEvento />
             </ProtectedRoute>
           }
         />
 
+
+
+
         <Route
           path="/Evento/:id/configurar"
+          
           element={
             <ProtectedRoute allowedRoles={["Administrador"]}>
               <ConfigurarEvento />

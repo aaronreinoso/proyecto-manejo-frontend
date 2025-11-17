@@ -80,6 +80,7 @@ export default function EventoDetalle() {
               Nombre del Evento
             </Field.Label>
             <Input
+              color={"black"}
               value={evento.nombre_evento}
               onChange={e => setEvento({ ...evento, nombre_evento: e.target.value })}
               borderRadius="md"
@@ -92,6 +93,7 @@ export default function EventoDetalle() {
               Descripción
             </Field.Label>
             <Textarea
+            color={"black"}
               value={evento.descripcion || ""}
               onChange={e => setEvento({ ...evento, descripcion: e.target.value })}
               borderRadius="md"
