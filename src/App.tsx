@@ -13,6 +13,7 @@ import GestionEventos from "./screens/Eventos/GestionEventos";
 import CrearEvento from "./screens/Eventos/CrearEvento";
 import EventoDetalle from "./screens/Eventos/EventoDetalle";
 import ConfigurarEvento from "./screens/Eventos/ConfigurarEvento";
+import Perfil from "./screens/Perfil";
 
 export default function App() {
   return (
@@ -29,6 +30,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
               <Home />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/Perfil"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
+              <Perfil />
             </ProtectedRoute>
           }
         />
@@ -51,8 +60,6 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
-        {/* 📌 RUTAS NUEVAS DEL MÓDULO DE EVENTOS */}
         <Route
           path="/GestionEventos"
           element={
@@ -61,7 +68,6 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/CrearEvento"
           element={
@@ -70,7 +76,6 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/Evento/:id"
           element={
