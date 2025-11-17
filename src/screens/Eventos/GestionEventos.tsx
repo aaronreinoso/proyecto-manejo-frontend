@@ -114,6 +114,12 @@ export default function GestionEventos() {
                 borderColor: UniversityColors.wine,
                 boxShadow: `0 0 0 1px ${UniversityColors.wine}`
               }}
+              color={UniversityColors.black}
+              _dark={{
+                bg: UniversityColors.white,
+                color: UniversityColors.black,
+                borderColor: UniversityColors.borderColor
+              }}
             />
           </Box>
 
@@ -125,6 +131,10 @@ export default function GestionEventos() {
             boxShadow="0 4px 6px rgba(0,0,0,0.07)"
             border="1px solid"
             borderColor={UniversityColors.borderColor}
+            _dark={{
+              bg: UniversityColors.white,
+              borderColor: UniversityColors.borderColor,
+            }}
           >
             {loading ? (
               <Flex justify="center" align="center" py={16}>
@@ -156,9 +166,9 @@ export default function GestionEventos() {
                     </Table.Row>
                   </Table.Header>
 
-                  <Table.Body>
+                  <Table.Body bg={UniversityColors.white} _dark={{ bg: UniversityColors.white }}>
                     {eventosFiltrados.length === 0 ? (
-                      <Table.Row>
+                      <Table.Row bg={UniversityColors.white} _dark={{ bg: UniversityColors.white }}>
                         <Table.Cell colSpan={4} py={12}>
                           <Flex direction="column" align="center" gap={3}>
                             <Text 
@@ -175,12 +185,14 @@ export default function GestionEventos() {
                       eventosFiltrados.map((evento, idx) => (
                         <Table.Row
                           key={evento.id_evento}
+                          bg={UniversityColors.white}
+                          _dark={{ bg: UniversityColors.white }}
                           _hover={{ bg: UniversityColors.lightGray }}
                           borderBottom={idx !== eventosFiltrados.length - 1 ? "1px solid" : "none"}
                           borderBottomColor={UniversityColors.mediumGray}
                         >
                           <Table.Cell py={4} px={6}>
-                            <Text fontWeight="600" color={UniversityColors.black}>
+                            <Text fontWeight="600" color={UniversityColors.black} _dark={{ color: UniversityColors.black }}>
                               {evento.nombre_evento}
                             </Text>
                           </Table.Cell>
@@ -190,8 +202,9 @@ export default function GestionEventos() {
                               size="md"
                               bg={UniversityColors.lightGray}
                               borderRadius="full"
+                              _dark={{ bg: UniversityColors.lightGray }}
                             >
-                              <Tag.Label fontWeight="600" color={UniversityColors.black}>
+                              <Tag.Label fontWeight="600" color={UniversityColors.black} _dark={{ color: UniversityColors.black }}>
                                 {evento.tipo_evento.nombre_tipo}
                               </Tag.Label>
                             </Tag.Root>

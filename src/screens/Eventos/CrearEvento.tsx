@@ -157,9 +157,16 @@ export default function CrearEvento() {
                   placeholder="Ej: Taller de Programación Avanzada"
                   size="lg"
                   borderColor={UniversityColors.borderColor}
+                  color={UniversityColors.black}
+                  bg={UniversityColors.white}
                   _focus={{ 
                     borderColor: UniversityColors.wine,
                     boxShadow: `0 0 0 1px ${UniversityColors.wine}`
+                  }}
+                  _dark={{
+                    color: UniversityColors.black,
+                    bg: UniversityColors.white,
+                    borderColor: UniversityColors.borderColor
                   }}
                 />
               </Field.Root>
