@@ -137,6 +137,7 @@ export default function Landing() {
                             fontWeight="bold"
                             size="lg"
                             _hover={{ bg: 'gray.100' }}
+                            onClick={() => navigate("/cursos")} 
                         >
                             Ver Cursos Disponibles
                         </Button>

@@ -17,6 +17,9 @@ import ConfigurarEvento from "./screens/Eventos/ConfigurarEvento";
 import Perfil from "./screens/Perfil";
 import EditarEvento from "./screens/Eventos/EditarEvento";
 
+import  Cursos from "./screens/Cursos";
+import Nosotros from "./screens/Nosotros";
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -25,6 +28,8 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
+        <Route path="/cursos" element={<Cursos />} />
+        <Route path="/nosotros" element={<Nosotros />} />
 
         {/* rutas de admin y usuario */}
         <Route
