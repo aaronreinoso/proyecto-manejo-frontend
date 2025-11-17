@@ -137,7 +137,7 @@ export default function GestionEventos() {
                 <Table.Root size="md">
                   <Table.Header>
                     <Table.Row bg={UniversityColors.lightGray}>
-                      {["Nombre del Evento", "Tipo de Evento", "Estado", "Acciones"].map(
+                      {["Nombre del Evento", "Encargado", "Tipo de Evento", "Estado", "Acciones"].map(
                         (col) => (
                           <Table.ColumnHeader
                             key={col}
