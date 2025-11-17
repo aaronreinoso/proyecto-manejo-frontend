@@ -1,5 +1,4 @@
 import {
-
     Box,
     Button,
     Flex,
@@ -15,6 +14,8 @@ import {
 import { useEffect, useState, useMemo } from "react";
 import ClientAxios from "@/config/axios";
 import { AxiosError } from "axios";
+
+// ... (Interfaces Rol, Usuario, ErrorResponse quedan igual)
 
 interface Rol {
     id_rol: string;
@@ -54,7 +55,7 @@ const ListUsuarios = () => {
     const [filtro, setFiltro] = useState("");
     const [loading, setLoading] = useState(true);
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
-    
+
     // Estados del formulario
     const [nombres, setNombres] = useState("");
     const [apellidos, setApellidos] = useState("");
@@ -142,27 +143,27 @@ const ListUsuarios = () => {
         e.preventDefault();
         setFormError(null);
         setFormSuccess(null);
-        
+
         if (!nombres || !apellidos || !cedula || !email || !fecha_nacimiento || !id_rol) {
             setFormError("Todos los campos son obligatorios.");
             return;
         }
-        
+
         try {
             setCreatingUser(true);
             await ClientAxios.post("/usuario", {
-                nombres, 
-                apellidos, 
-                cedula, 
-                email, 
-                password: cedula, 
+                nombres,
+                apellidos,
+                cedula,
+                email,
+                password: cedula,
                 fecha_nacimiento,
                 id_rol: id_rol,
                 perfil_completo: false,
             });
-            
+
             setFormSuccess("¡Usuario creado exitosamente!");
-            
+
             setTimeout(() => {
                 fetchUsuarios();
                 setMostrarFormulario(false);
@@ -191,7 +192,7 @@ const ListUsuarios = () => {
             });
     }, [usuarios, filtro, currentUserId]);
 
-    // Vista del formulario
+    // Vista del formulario (Se asume que los estilos del formulario ya están bien)
     if (mostrarFormulario) {
         return (
             <Box bg={UniversityColors.lightGray} minH="100vh" py={8} px={4}>
@@ -206,15 +207,15 @@ const ListUsuarios = () => {
                                 Complete los datos del nuevo usuario
                             </Text>
                         </Box>
-                       
+
                     </Flex>
 
                     {/* Formulario */}
-                    <Box 
+                    <Box
                         bg={UniversityColors.white}
                         p={8}
                         borderRadius="xl"
-                        boxShadow="0 4px 6px rgba(0,0,0,0.07)"
+                        boxShadow="0 4px 6px rgba(252, 251, 251, 0.88)"
                         border="1px solid"
                         borderColor={UniversityColors.borderColor}
                     >
@@ -232,10 +233,14 @@ const ListUsuarios = () => {
                                             onChange={(e) => setNombres(e.target.value)}
                                             size="lg"
                                             borderColor={UniversityColors.borderColor}
-                                            _focus={{ 
+                                            _focus={{
                                                 borderColor: UniversityColors.wine,
                                                 boxShadow: `0 0 0 1px ${UniversityColors.wine}`
                                             }}
+                                            // **Añadido para ignorar Modo Oscuro en Input:**
+                                            color={UniversityColors.black} 
+                                            bg={UniversityColors.white}
+                                            _dark={{ color: UniversityColors.black, bg: UniversityColors.white }}
                                         />
                                     </Field.Root>
 
@@ -250,10 +255,14 @@ const ListUsuarios = () => {
                                             onChange={(e) => setApellidos(e.target.value)}
                                             size="lg"
                                             borderColor={UniversityColors.borderColor}
-                                            _focus={{ 
+                                            _focus={{
                                                 borderColor: UniversityColors.wine,
                                                 boxShadow: `0 0 0 1px ${UniversityColors.wine}`
                                             }}
+                                            // **Añadido para ignorar Modo Oscuro en Input:**
+                                            color={UniversityColors.black} 
+                                            bg={UniversityColors.white}
+                                            _dark={{ color: UniversityColors.black, bg: UniversityColors.white }}
                                         />
                                     </Field.Root>
                                 </Flex>
@@ -271,10 +280,14 @@ const ListUsuarios = () => {
                                             maxLength={10}
                                             size="lg"
                                             borderColor={UniversityColors.borderColor}
-                                            _focus={{ 
+                                            _focus={{
                                                 borderColor: UniversityColors.wine,
                                                 boxShadow: `0 0 0 1px ${UniversityColors.wine}`
                                             }}
+                                            // **Añadido para ignorar Modo Oscuro en Input:**
+                                            color={UniversityColors.black} 
+                                            bg={UniversityColors.white}
+                                            _dark={{ color: UniversityColors.black, bg: UniversityColors.white }}
                                         />
                                     </Field.Root>
 
@@ -288,10 +301,14 @@ const ListUsuarios = () => {
                                             onChange={(e) => setFechaNacimiento(e.target.value)}
                                             size="lg"
                                             borderColor={UniversityColors.borderColor}
-                                            _focus={{ 
+                                            _focus={{
                                                 borderColor: UniversityColors.wine,
                                                 boxShadow: `0 0 0 1px ${UniversityColors.wine}`
                                             }}
+                                            // **Añadido para ignorar Modo Oscuro en Input:**
+                                            color={UniversityColors.black} 
+                                            bg={UniversityColors.white}
+                                            _dark={{ color: UniversityColors.black, bg: UniversityColors.white }}
                                         />
                                     </Field.Root>
                                 </Flex>
@@ -307,10 +324,14 @@ const ListUsuarios = () => {
                                         onChange={(e) => setEmail(e.target.value)}
                                         size="lg"
                                         borderColor={UniversityColors.borderColor}
-                                        _focus={{ 
+                                        _focus={{
                                             borderColor: UniversityColors.wine,
                                             boxShadow: `0 0 0 1px ${UniversityColors.wine}`
                                         }}
+                                        // **Añadido para ignorar Modo Oscuro en Input:**
+                                        color={UniversityColors.black} 
+                                        bg={UniversityColors.white}
+                                        _dark={{ color: UniversityColors.black, bg: UniversityColors.white }}
                                     />
                                 </Field.Root>
 
@@ -319,13 +340,29 @@ const ListUsuarios = () => {
                                         Rol *
                                     </Field.Label>
                                     <NativeSelect.Root size="lg">
-                                        <NativeSelect.Field 
-                                            value={id_rol} 
+                                        <NativeSelect.Field
+                                            value={id_rol}
                                             onChange={(e) => setIdRol(e.target.value)}
                                             borderColor={UniversityColors.borderColor}
+                                            // **Ajustes para visibilidad en modo oscuro:**
+                                            color={UniversityColors.black}
+                                            bg={UniversityColors.white}
+                                            _dark={{
+                                                color: UniversityColors.black,
+                                                bg: UniversityColors.white,
+                                                borderColor: UniversityColors.borderColor,
+                                                _placeholder: { color: UniversityColors.textSecondary },
+                                            }}
                                         >
                                             {roles.map((rol) => (
-                                                <option key={rol.id_rol} value={rol.id_rol}>
+                                                <option
+                                                    key={rol.id_rol}
+                                                    value={rol.id_rol}
+                                                    style={{
+                                                        color: UniversityColors.black,
+                                                        backgroundColor: UniversityColors.white,
+                                                    }}
+                                                >
                                                     {rol.nombre_rol}
                                                 </option>
                                             ))}
@@ -347,18 +384,19 @@ const ListUsuarios = () => {
                                 )}
 
                                 <Flex gap={3} mt={4}>
-                                    <Button 
+                                    <Button
                                         type="button"
                                         variant="outline"
+                                        color={UniversityColors.borderColor}
                                         size="lg"
                                         flex={1}
                                         onClick={() => setMostrarFormulario(false)}
-                                        borderColor={UniversityColors.borderColor}
+                                        borderColor={UniversityColors.textSecondary}
                                         _hover={{ bg: UniversityColors.lightGray }}
                                     >
                                         Cancelar
                                     </Button>
-                                    <Button 
+                                    <Button
                                         type="submit"
                                         bg={UniversityColors.wine}
                                         color={UniversityColors.white}
@@ -384,15 +422,15 @@ const ListUsuarios = () => {
         <Box bg={UniversityColors.lightGray} minH="100vh" py={6} px={{ base: 4, md: 8 }}>
             <Box maxW="1400px" mx="auto">
                 {/* Header */}
-                <Flex 
-                    justify="space-between" 
+                <Flex
+                    justify="space-between"
                     align={{ base: "stretch", md: "center" }}
                     mb={6}
                     gap={4}
                     direction={{ base: "column", md: "row" }}
                 >
                     <Box>
-                        <Heading 
+                        <Heading
                             size="2xl"
                             color={UniversityColors.black}
                             fontWeight="700"
@@ -412,7 +450,7 @@ const ListUsuarios = () => {
                         size="lg"
                         fontWeight="600"
                         px={8}
-                        _hover={{ 
+                        _hover={{
                             bg: UniversityColors.darkWine,
                             transform: "translateY(-1px)",
                             boxShadow: "lg"
@@ -432,16 +470,24 @@ const ListUsuarios = () => {
                         bg={UniversityColors.white}
                         borderColor={UniversityColors.borderColor}
                         size="lg"
-                        _focus={{ 
+                        _focus={{
                             borderColor: UniversityColors.wine,
                             boxShadow: `0 0 0 1px ${UniversityColors.wine}`
                         }}
+                        // 🔑 CORRECCIÓN IMPORTANTE PARA MODO OSCURO (BUSCADOR)
+                        color={UniversityColors.black}
+                        _dark={{ 
+                            bg: UniversityColors.white, 
+                            color: UniversityColors.black, 
+                            borderColor: UniversityColors.borderColor 
+                        }}
+                        // 🔑 FIN CORRECCIÓN
                     />
                 </Box>
 
                 {/* Error */}
                 {error && (
-                    <Box 
+                    <Box
                         mb={6}
                         bg="red.50"
                         border="1px solid"
@@ -456,15 +502,31 @@ const ListUsuarios = () => {
                 {/* Tabla */}
                 <Box
                     bg={UniversityColors.white}
+                    _hover={{ bg: UniversityColors.white }}
                     borderRadius="xl"
+                    
                     overflow="hidden"
-                    boxShadow="0 4px 6px rgba(0,0,0,0.07)"
+                    boxShadow="0 4px 6px rgba(252, 251, 251, 0.88)"
                     border="1px solid"
                     borderColor={UniversityColors.borderColor}
+                    _dark={{ 
+                        bg: UniversityColors.white, 
+                        borderColor: UniversityColors.borderColor,
+                        _hover: { bg: UniversityColors.white }
+                    }}
+    
                 >
                     {loading ? (
-                        <Flex justify="center" align="center" py={16}>
-                            <Text fontSize="lg" color={UniversityColors.textSecondary}>
+                        <Flex
+                            justify="center"
+                            align="center"
+                            py={16}
+                            bg={UniversityColors.white}
+                            color={UniversityColors.textSecondary}
+                            _dark={{ bg: UniversityColors.white, color: UniversityColors.textSecondary }}
+                            aria-busy="true"
+                        >
+                            <Text fontSize="lg" color={UniversityColors.textSecondary} _dark={{ color: UniversityColors.textSecondary }}>
                                 Cargando usuarios...
                             </Text>
                         </Flex>
@@ -472,7 +534,8 @@ const ListUsuarios = () => {
                         <Box overflowX="auto">
                             <Table.Root size="md">
                                 <Table.Header>
-                                    <Table.Row bg={UniversityColors.lightGray}>
+                                    {/* El color del texto del encabezado debe ser explícito */}
+                                    <Table.Row bg={UniversityColors.lightGray} _dark={{ bg: UniversityColors.lightGray }}>
                                         {["Usuario", "Correo Electrónico", "Cédula", "Rol", "Estado", "Acciones"].map(
                                             (col) => (
                                                 <Table.ColumnHeader
@@ -484,6 +547,8 @@ const ListUsuarios = () => {
                                                     px={6}
                                                     textTransform="uppercase"
                                                     letterSpacing="wider"
+                                                    // 🔑 CORRECCIÓN: Asegurar texto negro en modo oscuro
+                                                    _dark={{ color: UniversityColors.black }}
                                                 >
                                                     {col}
                                                 </Table.ColumnHeader>
@@ -492,15 +557,17 @@ const ListUsuarios = () => {
                                     </Table.Row>
                                 </Table.Header>
 
-                                <Table.Body>
+                                <Table.Body bg={UniversityColors.white} _dark={{ bg: UniversityColors.white }} _hover={{ bg: UniversityColors.lightGray }}>
                                     {usuariosFiltrados.length === 0 ? (
-                                        <Table.Row>
+                                        <Table.Row bg={UniversityColors.white} _dark={{ bg: UniversityColors.white }}>
                                             <Table.Cell colSpan={6} py={12}>
+                                                {/* 🔑 CORRECCIÓN: Asegurar color de texto cuando no hay resultados */}
                                                 <Flex direction="column" align="center" gap={3}>
-                                                    <Text 
+                                                    <Text
                                                         color={UniversityColors.textSecondary}
                                                         fontSize="lg"
                                                         fontWeight="500"
+                                                        _dark={{ color: UniversityColors.textSecondary }}
                                                     >
                                                         {filtro ? "No se encontraron usuarios con ese criterio de búsqueda" : "No hay usuarios registrados en el sistema"}
                                                     </Text>
@@ -512,41 +579,46 @@ const ListUsuarios = () => {
                                             <Table.Row
                                                 key={user.id_usuario}
                                                 _hover={{ bg: UniversityColors.lightGray }}
+                                                // 🔑 CORRECCIÓN: Mantener el fondo blanco en filas y el color de hover
+                                                bg={UniversityColors.white}
+                                                _dark={{ bg: UniversityColors.white, _hover: { bg: UniversityColors.lightGray } }}
                                                 borderBottom={idx !== usuariosFiltrados.length - 1 ? "1px solid" : "none"}
                                                 borderBottomColor={UniversityColors.mediumGray}
                                             >
                                                 <Table.Cell py={4} px={6}>
-                                                    <Text fontWeight="600" color={UniversityColors.black}>
+                                                    <Text fontWeight="600" color={UniversityColors.black} _dark={{ color: UniversityColors.black }}>
                                                         {user.nombres} {user.apellidos}
                                                     </Text>
                                                 </Table.Cell>
 
                                                 <Table.Cell py={4} px={6}>
-                                                    <Text color={UniversityColors.textSecondary}>
+                                                    <Text color={UniversityColors.textSecondary} _dark={{ color: UniversityColors.textSecondary }}>
                                                         {user.email}
                                                     </Text>
                                                 </Table.Cell>
 
                                                 <Table.Cell py={4} px={6}>
-                                                    <Text color={UniversityColors.textSecondary}>
+                                                    <Text color={UniversityColors.textSecondary} _dark={{ color: UniversityColors.textSecondary }}>
                                                         {user.cedula}
                                                     </Text>
                                                 </Table.Cell>
 
                                                 <Table.Cell py={4} px={6}>
-                                                    <Tag.Root 
+                                                    <Tag.Root
                                                         size="md"
                                                         bg={UniversityColors.lightGray}
                                                         borderRadius="full"
+                                                        // 🔑 CORRECCIÓN: Asegurar colores de Tag en modo oscuro
+                                                        _dark={{ bg: UniversityColors.lightGray }}
                                                     >
-                                                        <Tag.Label fontWeight="600" color={UniversityColors.black}>
+                                                        <Tag.Label fontWeight="600" color={UniversityColors.black} _dark={{ color: UniversityColors.black }}>
                                                             {user.rol.nombre_rol}
                                                         </Tag.Label>
                                                     </Tag.Root>
                                                 </Table.Cell>
 
                                                 <Table.Cell py={4} px={6}>
-                                                    <Tag.Root 
+                                                    <Tag.Root
                                                         size="md"
                                                         colorPalette={user.isActive ? "green" : "red"}
                                                         borderRadius="full"
@@ -563,11 +635,13 @@ const ListUsuarios = () => {
                                                         variant="outline"
                                                         borderColor={user.isActive ? "red.500" : UniversityColors.wine}
                                                         color={user.isActive ? "red.600" : UniversityColors.wine}
-                                                        _hover={{ 
+                                                        _hover={{
                                                             bg: user.isActive ? "red.50" : UniversityColors.lightWine,
                                                         }}
                                                         onClick={() => handleToggleActiveState(user)}
                                                         fontWeight="600"
+                                                        // 🔑 CORRECCIÓN: Mantener el color del texto del botón en modo oscuro
+                                                        _dark={{ color: user.isActive ? "red.600" : UniversityColors.wine, borderColor: user.isActive ? "red.500" : UniversityColors.wine, _hover: { bg: user.isActive ? "red.50" : UniversityColors.lightWine } }}
                                                     >
                                                         {user.isActive ? "Desactivar" : "Activar"}
                                                     </Button>

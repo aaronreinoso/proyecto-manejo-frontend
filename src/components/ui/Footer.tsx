@@ -89,7 +89,7 @@ export default function Footer() {
                     {/* COLUMNA 3: Institucional */}
                     <Stack align="flex-start" gap={2} minW="150px"> {/* Reemplazado 'spacing' por 'gap' */}
                         <Text fontWeight="bold" mb={2}>Institucional</Text>
-                        <FooterLink to="/sobrenosotros">Sobre Nosotros</FooterLink>
+                        <FooterLink to="/nosotros">Sobre Nosotros</FooterLink>
                         <FooterLink to="/">Portal Estudiantil</FooterLink>
                     </Stack>
 

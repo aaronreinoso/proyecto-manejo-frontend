@@ -9,6 +9,8 @@ import { Colors } from "@/theme/Colors";
 import NavBar from "@/components/ui/NavBar";
 import GenericSelect from "@/components/ui/select";
 import ImageUploader from "@/components/ui/imageUploader";
+import { AxiosError } from "axios";
+//import { GiWhiteBook } from "react-icons/gi";
 
 interface Facultad {
     id_facultad: string;
@@ -147,10 +149,17 @@ export default function Perfil() {
                 setUsuario(fresh);
             }
             setIsEditing(false);
-        } catch (err: any) {
+        } catch (err: unknown) {
+        // Aquí manejamos el error sin usar "any"
+        if (err instanceof AxiosError) {
             setError(err.response?.data?.message || "Error al guardar.");
+        } else if (err instanceof Error) {
+            setError(err.message);
+        } else {
+            setError("Error desconocido al guardar.");
         }
-    };
+    }
+};
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -190,7 +199,7 @@ export default function Perfil() {
                     borderRadius="2xl"
                     boxShadow="xl"
                 >
-                    <Heading size="xl" mb={8} color={Colors.labelColor} textAlign="center">
+                    <Heading size="xl" mb={8} color={Colors.labelColor} textAlign="center" _dark={{ color: Colors.labelColor }}>
                         Mi Perfil
                     </Heading>
 
@@ -216,46 +225,48 @@ export default function Perfil() {
                         <VStack flex={2} padding={4} align="stretch">
                             <HStack padding={4}>
                                 <Field.Root flex={1}>
-                                    <Field.Label>Cédula</Field.Label>
-                                    <Input value={usuario.cedula} disabled bg="gray.100" />
+                                    <Field.Label _dark={{ color: Colors.labelColor }}>Cédula</Field.Label>
+                                    <Input value={usuario.cedula} disabled bg="gray.100" color="black" _dark={{ bg: "gray.100", color: "black" }} />
                                 </Field.Root>
                                 <Field.Root flex={1}>
-                                    <Field.Label>Correo</Field.Label>
+                                    <Field.Label _dark={{ color: Colors.labelColor }}>Correo</Field.Label>
                                     <Input
                                         name="email"
                                         value={usuario.email}
                                         onChange={handleChange}
                                         disabled={!isEditing}
+                                        color="black"
+                                        _dark={{ color: "black", bg: "white" }}
                                     />
                                 </Field.Root>
                             </HStack>
 
                             <HStack padding={4}>
                                 <Field.Root flex={1}>
-                                    <Field.Label>Nombre</Field.Label>
-                                    <Input name="nombres" value={usuario.nombres} onChange={handleChange} disabled={!isEditing} />
+                                    <Field.Label _dark={{ color: Colors.labelColor }}>Nombre</Field.Label>
+                                    <Input name="nombres" value={usuario.nombres} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
                                 </Field.Root>
                                 <Field.Root flex={1}>
-                                    <Field.Label>Apellido</Field.Label>
-                                    <Input name="apellidos" value={usuario.apellidos} onChange={handleChange} disabled={!isEditing} />
+                                    <Field.Label _dark={{ color: Colors.labelColor }}>Apellido</Field.Label>
+                                    <Input name="apellidos" value={usuario.apellidos} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
                                 </Field.Root>
                             </HStack>
 
                             <Field.Root>
-                                <Field.Label>Dirección</Field.Label>
-                                <Input name="direccion" value={usuario.direccion || ""} onChange={handleChange} disabled={!isEditing} />
+                                <Field.Label _dark={{ color: Colors.labelColor }}>Dirección</Field.Label>
+                                <Input name="direccion" value={usuario.direccion || ""} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
                             </Field.Root>
 
                             <Field.Root>
-                                <Field.Label>Teléfono</Field.Label>
-                                <Input name="telefono" value={usuario.telefono || ""} onChange={handleChange} disabled={!isEditing} />
+                                <Field.Label _dark={{ color: Colors.labelColor }}>Teléfono</Field.Label>
+                                <Input name="telefono" value={usuario.telefono || ""} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
                             </Field.Root>
 
                             {/* --- RENDERIZADO CONDICIONAL (REQ 1) --- */}
                             {roleName !== "Administrador" && (
                                 <>
                                     <Field.Root>
-                                        <Field.Label>Facultad</Field.Label>
+                                        <Field.Label _dark={{ color: Colors.labelColor }}>Facultad</Field.Label>
                                         <GenericSelect
                                             items={[
                                                 opcionNoPertenece,
@@ -269,7 +280,7 @@ export default function Perfil() {
                                     </Field.Root>
 
                                     <Field.Root>
-                                        <Field.Label>Carrera</Field.Label>
+                                        <Field.Label _dark={{ color: Colors.labelColor }}>Carrera</Field.Label>
                                         <GenericSelect
                                             items={[
                                                 ...filteredCarreras.map(c => ({ label: c.nombre_carrera, value: c.id_carrera }))
@@ -286,7 +297,7 @@ export default function Perfil() {
 
                             {/* Botones */}
                             <HStack justify="flex-end" padding={4} mt={6}>
-                                <Button variant="ghost" onClick={() => navigate(-1)}>
+                                <Button variant="ghost" onClick={() => navigate(-1)} color="black" _dark={{ color: "black" }} _hover={{ bg: "colorPalette.600" }} >
                                     Atrás
                                 </Button>
                                 {!isEditing ? (
