@@ -79,9 +79,16 @@ export default function CrearEvento() {
                   placeholder="Ej: Taller de Programación Avanzada"
                   size="lg"
                   borderColor={UniversityColors.borderColor}
+                  color={UniversityColors.black}
+                  bg={UniversityColors.white}
                   _focus={{ 
                     borderColor: UniversityColors.wine,
                     boxShadow: `0 0 0 1px ${UniversityColors.wine}`
+                  }}
+                  _dark={{
+                    color: UniversityColors.black,
+                    bg: UniversityColors.white,
+                    borderColor: UniversityColors.borderColor
                   }}
                 />
               </Field.Root>
@@ -95,12 +102,19 @@ export default function CrearEvento() {
                     value={tipo_evento} 
                     onChange={e => setTipo(e.target.value)}
                     borderColor={UniversityColors.borderColor}
+                    color={UniversityColors.black}
+                    bg={UniversityColors.white}
+                    _dark={{
+                      color: UniversityColors.black,
+                      bg: UniversityColors.white,
+                      borderColor: UniversityColors.borderColor
+                    }}
                   >
-                    <option value="CURSO">Curso</option>
-                    <option value="TALLER">Taller</option>
-                    <option value="CONFERENCIA">Conferencia</option>
-                    <option value="CONGRESO">Congreso</option>
-                    <option value="TORNEO_CAMPEONATO">Torneo / Campeonato</option>
+                    <option value="CURSO" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Curso</option>
+                    <option value="TALLER" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Taller</option>
+                    <option value="CONFERENCIA" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Conferencia</option>
+                    <option value="CONGRESO" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Congreso</option>
+                    <option value="TORNEO_CAMPEONATO" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Torneo / Campeonato</option>
                   </NativeSelect.Field>
                   <NativeSelect.Indicator />
                 </NativeSelect.Root>
@@ -115,10 +129,17 @@ export default function CrearEvento() {
                     value={modalidad} 
                     onChange={e => setModalidad(e.target.value)}
                     borderColor={UniversityColors.borderColor}
+                    color={UniversityColors.black}
+                    bg={UniversityColors.white}
+                    _dark={{
+                      color: UniversityColors.black,
+                      bg: UniversityColors.white,
+                      borderColor: UniversityColors.borderColor
+                    }}
                   >
-                    <option value="PRESENCIAL">Presencial</option>
-                    <option value="VIRTUAL">Virtual</option>
-                    <option value="HIBRIDO">Híbrido</option>
+                    <option value="PRESENCIAL" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Presencial</option>
+                    <option value="VIRTUAL" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Virtual</option>
+                    <option value="HIBRIDO" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Híbrido</option>
                   </NativeSelect.Field>
                   <NativeSelect.Indicator />
                 </NativeSelect.Root>

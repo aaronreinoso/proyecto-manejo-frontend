@@ -7,12 +7,12 @@ import {
 import { useState } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { AxiosError } from 'axios';
+import { useColorModeValue } from "@/components/ui/color-mode";
 
+// Colores institucionales FIJOS
 const PRIMARY_UTA_RED = "#800000"; 
 const ACCENT_UTA_RED = "#cc0000"; 
 const UTA_DARK_BLUE = "#0C2B5B"; 
-const CARD_BG_COLOR = "#FFFFFF"; 
-const LABEL_COLOR = 'gray.700';  
 
 const BACKGROUND_IMAGE_URL = '/src/img/fondoLogin.jpg'; 
 const OVERLAY_GRADIENT = "linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6))";
@@ -22,7 +22,6 @@ interface Rol {
   nombre_rol: string;
 }
 
-// Define la estructura de la respuesta del Usuario según tu backend
 interface UserResponse {
   id_usuario: string;
   email: string;
@@ -36,6 +35,15 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  // 🎨 COLORES ADAPTATIVOS
+  const cardBg = useColorModeValue("#FFFFFF", "gray.800");
+  const labelColor = useColorModeValue("gray.700", "gray.200");
+  const inputBg = useColorModeValue("white", "gray.700");
+  const inputBorder = useColorModeValue("gray.300", "gray.600");
+  const inputText = useColorModeValue("gray.900", "white");
+  const headingColor = useColorModeValue(UTA_DARK_BLUE, "white");
+  const linkTextColor = useColorModeValue("gray.700", "gray.300");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,19 +124,22 @@ const Login = () => {
       <Box 
         p={12} 
         borderRadius="2xl" 
-        boxShadow="dark-lg" // Usamos una sombra más fuerte para el contraste
-        bg={CARD_BG_COLOR} 
+        boxShadow="dark-lg"
+        bg={cardBg}
         w={{ base: "90%", md: "450px" }}
         maxW="90%"
       >
-        <Heading as="h2" size="xl" mb={4} textAlign="center" color={UTA_DARK_BLUE}>
+        <Heading as="h2" size="xl" mb={4} textAlign="center" color={headingColor}>
           GESTOR DE EVENTOS
         </Heading>
         <Image 
-          src="/src/img/logoUta.png" // Asegúrate de usar la ruta correcta a tu logo de la UTA
-           boxSize="100px" objectFit="cover" mx="auto" mb={4}
+          src="/src/img/logoUta.png"
+          boxSize="100px" 
+          objectFit="cover" 
+          mx="auto" 
+          mb={4}
         />
-        <Heading as="h3" size="lg" mb={8} textAlign="center" color={UTA_DARK_BLUE}>
+        <Heading as="h3" size="lg" mb={8} textAlign="center" color={headingColor}>
           Inicio de Sesión
         </Heading>
         
@@ -138,22 +149,24 @@ const Login = () => {
               
               {/* Campo Correo */}
               <Field.Root>
-                <Field.Label color={LABEL_COLOR}>Usuario (Correo)</Field.Label>
+                <Field.Label color={labelColor}>Usuario (Correo)</Field.Label>
                 <Input
                   type="email"
                   placeholder="Tu correo"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   borderRadius="md"
-                  backgroundColor="white"
-                  borderColor="gray.300"
+                  backgroundColor={inputBg}
+                  borderColor={inputBorder}
+                  color={inputText}
+                  _placeholder={{ color: useColorModeValue("gray.500", "gray.400") }}
                   _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
                 />
               </Field.Root>
               
               {/* Campo Contraseña */}
               <Field.Root>
-                <Field.Label color={LABEL_COLOR}>Contraseña</Field.Label>
+                <Field.Label color={labelColor}>Contraseña</Field.Label>
                 <InputGroup>
                   <Input
                     type="password"
@@ -161,8 +174,10 @@ const Login = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     borderRadius="md"
-                    backgroundColor="white"
-                    borderColor="gray.300"
+                    backgroundColor={inputBg}
+                    borderColor={inputBorder}
+                    color={inputText}
+                    _placeholder={{ color: useColorModeValue("gray.500", "gray.400") }}
                     _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
                   />
                 </InputGroup>
@@ -181,13 +196,13 @@ const Login = () => {
                 color="white" 
                 _hover={{ bg: ACCENT_UTA_RED }} 
                 size="lg" 
-                mt={4} // Aumento el margen para separar del campo
+                mt={4}
               >
                 Iniciar Sesión
               </Button>
               
               {/* Link de Registro */}
-              <Text textAlign={'center'} color={LABEL_COLOR} mt={2}>
+              <Text textAlign={'center'} color={linkTextColor} mt={2}>
                 ¿No tienes cuenta?{' '}
                 <ChakraLink asChild>
                   <RouterLink to="/registro" style={{ color: PRIMARY_UTA_RED, fontWeight: "bold" }}>
