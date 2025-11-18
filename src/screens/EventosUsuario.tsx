@@ -36,6 +36,7 @@ interface Evento {
   numero_horas?: number;
   estado?: string;
   imagen_url?: string;
+  id_inscripcion?: string; // Necesario para el alumno
 }
 
 export default function EventosUsuario() {
@@ -65,6 +66,7 @@ export default function EventosUsuario() {
       setError(null);
 
       try {
+        // Se asume que estos endpoints devuelven la estructura correcta
         const [resInscrito, resEncargado] = await Promise.all([
           ClientAxios.get<Evento[]>(`/eventos/estudiante/${userId}`),
           ClientAxios.get<Evento[]>(`/eventos/encargados/${userId}`)
@@ -93,6 +95,25 @@ export default function EventosUsuario() {
   const eventosEncargadoFiltrados = eventosEncargadoMaster.filter(e =>
     e.nombre_evento.toLowerCase().includes(term)
   );
+
+  // --- Lógica de Redirección ---
+  
+  // Caso 1: Estudiante (necesita ir a la ruta con idInscripcion para certificados)
+  const handleNavigateEstudiante = (evento: Evento) => {
+    if (evento.id_inscripcion) {
+        // Ruta: /AulaVirtual/:idEvento/:idInscripcion
+        navigate(`/AulaVirtual/${evento.id_evento}/${evento.id_inscripcion}`);
+    } else {
+        // Fallback por si falla la data (solo ve contenidos, no certificado)
+        console.warn("Falta id_inscripcion, navegando en modo vista simple.");
+        navigate(`/AulaVirtual/${evento.id_evento}`);
+    }
+  };
+
+  // Caso 2: Docente/Encargado (solo necesita idEvento para gestionar)
+  const handleNavigateDocente = (idEvento: string | number) => {
+      navigate(`/AulaVirtual/${idEvento}`);
+  };
 
   // --- Renderizado: Carga ---
   if (loading) {
@@ -123,17 +144,14 @@ export default function EventosUsuario() {
     );
   }
 
-  // --- Renderizado: Principal ---
   return (
     <Box bg={UniversityColors.lightGray} minH="100vh">
       <NavBar />
 
       <Box maxW="1200px" mx="auto" px={{ base: 4, md: 8 }} py={8}>
         
-        {/* --- Barra de Búsqueda Personalizada (Sin InputGroup) --- */}
+        {/* --- Barra de Búsqueda --- */}
         <Box position="relative" mb={10} maxW="700px" mx="auto">
-            {/* Ícono posicionado absolutamente */}
-            {/* Input con padding izquierdo para no tapar el ícono */}
             <Input
                 placeholder="Buscar en mis eventos..."
                 value={searchTerm}
@@ -141,40 +159,36 @@ export default function EventosUsuario() {
                 bg={UniversityColors.white}
                 borderColor={UniversityColors.borderColor}
                 color={UniversityColors.black}
-                pl={12} // Espacio para el ícono
+                pl={12} 
                 size="lg"
                 _placeholder={{ color: UniversityColors.textSecondary }}
                 _focus={{
                     borderColor: UniversityColors.wine,
                     boxShadow: `0 0 0 1px ${UniversityColors.wine}`
                 }}
-                _dark={{ 
-                    bg: UniversityColors.white, 
-                    color: UniversityColors.black, 
-                    borderColor: UniversityColors.borderColor 
-                }}
             />
         </Box>
 
-        {/* --- Sección "Inscrito en" --- */}
+        {/* --- Sección "Inscrito en" (Vista Estudiante) --- */}
         <VStack align="stretch" padding={4} mb={10}>
           <Heading size="lg" color={UniversityColors.black} mb={2} textAlign="left">
             Inscrito en
           </Heading>
           
-          <Box 
-            overflowX="auto" 
-            pb={4}
-            
-          >
-            <HStack padding={6} minW="max-content">
+          <Box overflowX="auto" pb={4}>
+            <HStack padding={6} minW="max-content" gap={6}>
               {eventosInscritoFiltrados.length > 0 ? (
                 eventosInscritoFiltrados.map((evento) => (
                   <EventCard
                     key={evento.id_evento}
-                    nombre={evento.nombre_evento}
-                    imagenUrl={evento.imagen_url}
-                    onClick={() => navigate(`/Evento/${evento.id_evento}`)}
+                    id={evento.id_evento} // IMPORTANTE: Pasar ID para que funcione el onClick interno
+                    nombre={evento.nombre_evento} // Prop corregida: 'nombre' en vez de 'title'
+                    duracion={evento.numero_horas} // Prop corregida: 'duracion' en vez de 'date'
+                    imagenUrl={evento.imagen_url || "/src/img/FISEI.jpg"} 
+                    estado={evento.estado}
+                    // Pasamos una función anónima que ignora el ID devuelto por EventCard
+                    // y usa el objeto 'evento' completo del map para tener el id_inscripcion
+                    onClick={() => handleNavigateEstudiante(evento)}
                   />
                 ))
               ) : (
@@ -186,28 +200,25 @@ export default function EventosUsuario() {
           </Box>
         </VStack>
 
-        {/* --- Sección "Encargado de" --- */}
+        {/* --- Sección "Encargado de" (Vista Docente) --- */}
         <VStack align="stretch" padding={4}>
           <Heading size="lg" color={UniversityColors.black} mb={2} textAlign="left">
             Encargado de
           </Heading>
 
-          <Box 
-            maxH="700px"
-            overflowY="auto" 
-            pr={4}
-            
-          >
+          <Box maxH="700px" overflowY="auto" pr={4}>
             {eventosEncargadoFiltrados.length > 0 ? (
               <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
                 {eventosEncargadoFiltrados.map((evento) => (
                   <EventCard
                     key={evento.id_evento}
+                    id={evento.id_evento} // IMPORTANTE
                     nombre={evento.nombre_evento}
-                    imagenUrl={evento.imagen_url}
                     duracion={evento.numero_horas}
+                    imagenUrl={evento.imagen_url || "/src/img/FISEI.jpg"}
                     estado={evento.estado}
-                    onClick={() => navigate(`/Evento/${evento.id_evento}`)} 
+                    // Aquí sí nos sirve el ID directo, o podemos usar el del scope
+                    onClick={() => handleNavigateDocente(evento.id_evento)} 
                   />
                 ))}
               </SimpleGrid>

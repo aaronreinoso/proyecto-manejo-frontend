@@ -17,6 +17,7 @@ import Perfil from "./screens/Perfil";
 import VerEventoPublico from "./screens/Eventos/VerEventoPublico";
 import Nosotros from "./screens/Nosotros";
 import EventosUsuario from "./screens/EventosUsuario";
+import AulaVirtual from "./screens/Aulavirtual/Aulavirtual";
 
 export default function App() {
   return (
@@ -28,7 +29,18 @@ export default function App() {
         <Route path="/registro" element={<Registro />} />
         <Route path="/nosotros" element={<Nosotros />} />
         <Route path="/ver-evento/:id" element={<VerEventoPublico />} />
-        
+
+        <Route
+          path="/AulaVirtual/:idEvento/:idInscripcion?"
+          element={
+            <ProtectedRoute
+              allowedRoles={["Administrador", "Usuario", "Docente"]}
+            >
+              <AulaVirtual />
+            </ProtectedRoute>
+          }
+        />
+
         {/* rutas de admin y usuario */}
         <Route
           path="/home"
@@ -99,23 +111,19 @@ export default function App() {
           }
         />
 
-        
-                <Route
+        <Route
           path="/EventosUsuario"
           element={
             <ProtectedRoute allowedRoles={["Usuario"]}>
-              <EventosUsuario/>
+              <EventosUsuario />
             </ProtectedRoute>
           }
         />
 
         {/* ruta de acceso denegado */}
 
-
-
         <Route path="/acceso-denegado" element={<AccesoDenegado />} />
       </Routes>
     </BrowserRouter>
   );
 }
- 
