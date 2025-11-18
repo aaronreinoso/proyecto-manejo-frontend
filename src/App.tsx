@@ -101,6 +101,12 @@ export default function App() {
           }
         />
 
+       
+
+        {/* ruta de acceso denegado */}
+
+
+
         <Route path="/acceso-denegado" element={<AccesoDenegado />} />
       </Routes>
     </BrowserRouter>
