@@ -7,6 +7,7 @@ interface TopActionButtonProps {
   children: ReactNode;
   count?: number;
   fontSize?: string;
+  size?: string;
   onClick?: () => void;
 }
 
@@ -15,6 +16,7 @@ const TopActionButton = ({
   children,
   count,
   fontSize = "lg",
+  //size = "md",
   onClick,
 }: TopActionButtonProps) => {
   return (
@@ -24,7 +26,18 @@ const TopActionButton = ({
         variant="ghost"
         color="gray.600"
         fontSize={fontSize}
+        //size={size}
         onClick={onClick}
+        _dark={{
+          color: "#800000",
+          bg: "white",
+          borderRadius: "lg",
+          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.2)",
+          _hover: {
+            bg: "#F8F9FA",
+            transform: "scale(1.1)"
+          }
+        }}
       >
         {children}
       </IconButton>

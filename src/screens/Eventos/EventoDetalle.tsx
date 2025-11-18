@@ -9,20 +9,50 @@ import {
   Flex,
   Spinner,
   Center,
-  SimpleGrid, // <-- Importamos SimpleGrid
-  GridItem, // <-- Importamos GridItem
-  Checkbox, // <-- Importado para 'es_gratuito'
-  Stack, // <-- Importamos Stack para agrupar
+  SimpleGrid,
+  GridItem,
+  Checkbox,
+  Stack,
+  Text,
 } from '@chakra-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import ClientAxios from '@/config/axios';
-import { Colors } from '@/theme/Colors';
 import NavBar from '@/components/ui/NavBar';
 
-// --- NUEVA FUNCIÓN ---
-// Helper para formatear fechas ISO (lo que viene del backend)
-// a 'YYYY-MM-DD' (lo que necesita <Input type="date">)
+// Colores fijos
+const Colors = {
+  wine: "#800000",
+  darkWine: "#600000",
+  white: "#FFFFFF",
+  black: "#1A1A1A",
+  lightGray: "#F8F9FA",
+  mediumGray: "#E2E8F0",
+  textSecondary: "#64748B",
+  borderColor: "#CBD5E0",
+  gray: "#6B7280",
+  grayHover: "#4B5563",
+};
+
+interface Evento {
+  nombre_evento: string;
+  descripcion?: string;
+  lugar?: string;
+  fecha_inicio?: string | Date;
+  fecha_fin?: string | Date;
+  fecha_inicio_inscripcion?: string | Date;
+  fecha_fin_inscripcion?: string | Date;
+  hora_inicio?: string;
+  hora_fin?: string;
+  modalidad: string;
+  cupo_maximo?: number;
+  numero_horas?: number;
+  costo?: number;
+  es_gratuito: boolean;
+  nota_aprobacion?: number;
+  asistencia_minima_pct?: number;
+}
+
 const formatDateForInput = (dateString: string | Date | undefined) => {
   if (!dateString) return '';
   try {
@@ -38,40 +68,35 @@ export default function EventoDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [evento, setEvento] = useState<any>(null);
+  const [evento, setEvento] = useState<Evento | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const fetchEvento = async () => {
+  const fetchEvento = useCallback(async () => {
     try {
       setLoading(true);
-      const { data } = await ClientAxios.get(`/eventos/${id}`);
+      const { data } = await ClientAxios.get<Evento>(`/eventos/${id}`);
       setEvento(data);
     } catch (error) {
       console.error('Error al cargar evento:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     if (id) fetchEvento();
-  }, [id]);
+  }, [id, fetchEvento]);
 
   const handleSave = async () => {
     try {
       setSaving(true);
-      // El servicio backend de update es robusto y re-valida
-      // las fechas y costos enviados.
       await ClientAxios.patch(`/eventos/${id}`, evento);
       alert('Cambios guardados correctamente');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error al guardar:', error);
-      alert(
-        `Hubo un error al guardar: ${
-          error.response?.data?.message || error.message
-        }`,
-      );
+      const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+      alert(`Hubo un error al guardar: ${errorMessage}`);
     } finally {
       setSaving(false);
     }
@@ -81,44 +106,58 @@ export default function EventoDetalle() {
 
   if (loading) {
     return (
-      <Box bg={Colors.pageBgColor} minH="100vh">
+      <Box bg={Colors.lightGray} minH="100vh">
         <NavBar />
         <Center h="50vh">
-          <Spinner size="xl" color={Colors.primaryColor} />
+          <Spinner size="xl" color={Colors.wine} />
         </Center>
       </Box>
     );
   }
 
-  if (!evento) return <Box p={6}>No se encontró el evento.</Box>;
+  if (!evento) {
+    return (
+      <Box bg={Colors.lightGray} minH="100vh">
+        <NavBar />
+        <Center h="50vh">
+          <Text fontSize="lg" color={Colors.textSecondary}>
+            No se encontró el evento.
+          </Text>
+        </Center>
+      </Box>
+    );
+  }
 
   return (
-    <Box bg={Colors.pageBgColor} minH="100vh">
+    <Box bg={Colors.lightGray} minH="100vh">
       <NavBar />
 
-      <Flex justify="center" px={4} pb={10}>
+      <Flex justify="center" px={4} py={8}>
         <Box
           w="100%"
-          maxW="900px"
-          bg={Colors.cardBgColor || 'white'}
-          p={{ base: 6, md: 8 }}
+          maxW="1000px"
+          bg={Colors.white}
+          p={{ base: 6, md: 10 }}
           borderRadius="2xl"
-          boxShadow="xl"
+          boxShadow="0 4px 6px rgba(0,0,0,0.07)"
+          border="1px solid"
+          borderColor={Colors.borderColor}
         >
-          <Heading size="xl" mb={6} color={Colors.labelColor} textAlign="center">
-            Configuración del Evento
-          </Heading>
+          {/* Header */}
+          <Box mb={8}>
+            <Heading size="2xl" mb={2} color={Colors.black} fontWeight="700">
+              Configuración del Evento
+            </Heading>
+            <Text color={Colors.textSecondary} fontSize="md">
+              Edita la información y configuración del evento
+            </Text>
+          </Box>
 
-          {/* Usamos un Grid para ordenar los campos */}
           <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
-            {/* --- COLUMNA 1 --- */}
-            <GridItem as={Stack} gap={4}>
+            {/* COLUMNA 1 */}
+            <GridItem as={Stack} gap={5}>
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Nombre del Evento
                 </Field.Label>
                 <Input
@@ -126,38 +165,40 @@ export default function EventoDetalle() {
                   onChange={(e) =>
                     setEvento({ ...evento, nombre_evento: e.target.value })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Lugar (si aplica)
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
+                  Lugar
                 </Field.Label>
                 <Input
                   value={evento.lugar || ''}
                   onChange={(e) =>
                     setEvento({ ...evento, lugar: e.target.value })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
                   placeholder="Ej: Auditorio FISEI"
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Fecha de Inicio (Evento)
                 </Field.Label>
                 <Input
@@ -166,18 +207,19 @@ export default function EventoDetalle() {
                   onChange={(e) =>
                     setEvento({ ...evento, fecha_inicio: e.target.value })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Fecha de Inicio (Inscripción)
                 </Field.Label>
                 <Input
@@ -189,18 +231,19 @@ export default function EventoDetalle() {
                       fecha_inicio_inscripcion: e.target.value,
                     })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Hora Inicio
                 </Field.Label>
                 <Input
@@ -209,67 +252,72 @@ export default function EventoDetalle() {
                   onChange={(e) =>
                     setEvento({ ...evento, hora_inicio: e.target.value })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Cupo Máximo
                 </Field.Label>
                 <Input
                   type="number"
-                  value={evento.cupo_maximo || 0}
+                  value={evento.cupo_maximo || ''}
                   onChange={(e) =>
                     setEvento({
                       ...evento,
-                      cupo_maximo: parseInt(e.target.value) || 0,
+                      cupo_maximo: e.target.value ? parseInt(e.target.value) : 0,
                     })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Nota Mín. Aprobación (0-100)
                 </Field.Label>
                 <Input
                   type="number"
-                  value={evento.nota_aprobacion || 0}
+                  min="0"
+                  max="100"
+                  value={evento.nota_aprobacion || ''}
                   onChange={(e) =>
                     setEvento({
                       ...evento,
-                      nota_aprobacion: parseInt(e.target.value) || 0,
+                      nota_aprobacion: e.target.value ? parseInt(e.target.value) : 0,
                     })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
             </GridItem>
 
-            {/* --- COLUMNA 2 --- */}
-            <GridItem as={Stack} gap={4}>
+            {/* COLUMNA 2 */}
+            <GridItem as={Stack} gap={5}>
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Modalidad
                 </Field.Label>
                 <NativeSelect.Root size="lg">
@@ -278,8 +326,9 @@ export default function EventoDetalle() {
                     onChange={(e) =>
                       setEvento({ ...evento, modalidad: e.target.value })
                     }
-                    borderRadius="md"
-                    bg="white"
+                    bg={Colors.white}
+                    color={Colors.black}
+                    borderColor={Colors.borderColor}
                   >
                     <option value="PRESENCIAL">Presencial</option>
                     <option value="VIRTUAL">Virtual</option>
@@ -290,34 +339,31 @@ export default function EventoDetalle() {
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Número de Horas
                 </Field.Label>
                 <Input
                   type="number"
-                  value={evento.numero_horas || 0}
+                  value={evento.numero_horas || ''}
                   onChange={(e) =>
                     setEvento({
                       ...evento,
-                      numero_horas: parseInt(e.target.value) || 0,
+                      numero_horas: e.target.value ? parseInt(e.target.value) : 0,
                     })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Fecha de Fin (Evento)
                 </Field.Label>
                 <Input
@@ -326,18 +372,19 @@ export default function EventoDetalle() {
                   onChange={(e) =>
                     setEvento({ ...evento, fecha_fin: e.target.value })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Fecha de Fin (Inscripción)
                 </Field.Label>
                 <Input
@@ -349,18 +396,19 @@ export default function EventoDetalle() {
                       fecha_fin_inscripcion: e.target.value,
                     })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Hora Fin
                 </Field.Label>
                 <Input
@@ -369,68 +417,74 @@ export default function EventoDetalle() {
                   onChange={(e) =>
                     setEvento({ ...evento, hora_fin: e.target.value })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Costo ($)
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
+                  Costo (USD)
                 </Field.Label>
                 <Input
                   type="number"
-                  value={evento.costo || 0}
+                  step="0.01"
+                  value={evento.costo || ''}
                   onChange={(e) =>
                     setEvento({
                       ...evento,
-                      costo: parseFloat(e.target.value) || 0,
+                      costo: e.target.value ? parseFloat(e.target.value) : 0,
                     })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
-                  disabled={evento.es_gratuito} // Deshabilitado si es gratuito
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  disabled={evento.es_gratuito}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
 
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Asistencia Mín. Aprobación (%)
                 </Field.Label>
                 <Input
                   type="number"
-                  value={evento.asistencia_minima_pct || 0}
+                  min="0"
+                  max="100"
+                  value={evento.asistencia_minima_pct || ''}
                   onChange={(e) =>
                     setEvento({
                       ...evento,
-                      asistencia_minima_pct: parseInt(e.target.value) || 0,
+                      asistencia_minima_pct: e.target.value ? parseInt(e.target.value) : 0,
                     })
                   }
-                  borderRadius="md"
                   size="lg"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
             </GridItem>
 
-            {/* --- CAMPOS COMPLETOS (Descripción y Checkbox) --- */}
+            {/* DESCRIPCIÓN */}
             <GridItem colSpan={{ base: 1, md: 2 }}>
               <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
+                <Field.Label mb={2} fontWeight="600" color={Colors.black}>
                   Descripción
                 </Field.Label>
                 <Textarea
@@ -438,14 +492,20 @@ export default function EventoDetalle() {
                   onChange={(e) =>
                     setEvento({ ...evento, descripcion: e.target.value })
                   }
-                  borderRadius="md"
                   size="lg"
                   minH="120px"
-                  bg="white"
+                  bg={Colors.white}
+                  color={Colors.black}
+                  borderColor={Colors.borderColor}
+                  _focus={{
+                    borderColor: Colors.wine,
+                    boxShadow: `0 0 0 1px ${Colors.wine}`
+                  }}
                 />
               </Field.Root>
             </GridItem>
 
+            {/* CHECKBOX GRATUITO */}
             <GridItem colSpan={{ base: 1, md: 2 }}>
               <Checkbox.Root
                 checked={evento.es_gratuito}
@@ -453,45 +513,49 @@ export default function EventoDetalle() {
                   const checked = e.valueOf();
                   setEvento({
                     ...evento,
-                    es_gratuito: checked,
-                    // Si es gratuito, seteamos costo a 0
+                    es_gratuito: !!checked,
                     costo: checked ? 0 : evento.costo,
                   });
                 }}
                 size="lg"
-                colorScheme="teal" // Usa el color primario del tema
               >
                 <Checkbox.Control />
-                <Checkbox.Label>Es Gratuito</Checkbox.Label>
+                <Checkbox.Label color={Colors.black} fontWeight="600">
+                  Evento Gratuito
+                </Checkbox.Label>
               </Checkbox.Root>
             </GridItem>
           </SimpleGrid>
 
-          <Flex justify="space-between" mt={8} wrap="wrap" gap={4}>
+          {/* BOTONES */}
+          <Flex justify="space-between" mt={10} gap={4} direction={{ base: "column", md: "row" }}>
             <Button
-              bg="gray.500"
-              color="white"
-              _hover={{ bg: 'gray.600' }}
+              bg={Colors.gray}
+              color={Colors.white}
+              _hover={{ bg: Colors.grayHover }}
               onClick={handleSave}
               loading={saving}
               size="lg"
-              flexGrow={1} // Hacer que los botones crezcan
+              flex={1}
+              fontWeight="600"
             >
-              Guardar cambios
+              Guardar Cambios
             </Button>
 
             <Button
-              bg={Colors.primaryColor}
-              color="white"
-              _hover={{
-                bg: Colors.hoverColor || Colors.primaryColor,
-                opacity: 0.9,
+              bg={Colors.wine}
+              color={Colors.white}
+              _hover={{ 
+                bg: Colors.darkWine,
+                transform: "translateY(-1px)",
+                boxShadow: "lg"
               }}
               onClick={handleConfigurar}
               size="lg"
-              flexGrow={1} // Hacer que los botones crezcan
+              flex={1}
+              fontWeight="600"
             >
-              Configurar (Requisitos, Staff, etc.)
+              Configurar Avanzado
             </Button>
           </Flex>
         </Box>
