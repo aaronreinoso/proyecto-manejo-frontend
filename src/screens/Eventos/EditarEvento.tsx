@@ -12,17 +12,21 @@ import {
   Table,
   IconButton,
   HStack,
-  Tag,
   Alert,
   Checkbox,
   Spinner,
   Center,
+  Tag,
 } from "@chakra-ui/react";
+
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import NavBar from "@/components/ui/NavBar";
-import { Colors } from "@/theme/Colors";
 import ClientAxios from "@/config/axios";
+
+// =========================================================
+// TYPES
+// =========================================================
 
 type TipoParticipante = "ESTUDIANTE" | "DOCENTE" | "EXTERNO";
 
@@ -30,6 +34,11 @@ type Tarifa = {
   id_tarifa_evento: number;
   tipo_participante: TipoParticipante;
   monto: number;
+};
+
+type Facultad = {
+  id_facultad: number;
+  nombre_facultad: string;
 };
 
 type Carrera = {
@@ -56,47 +65,55 @@ type EventoForm = {
   nombre_evento: string;
   descripcion: string;
   contenidos: string;
-  modalidad: "PRESENCIAL" | "VIRTUAL" | "HIBRIDO";
-  lugar: string;
+  objetivos: string;
+  imagen_url: string;
+
   fecha_inicio: string;
   fecha_fin: string;
   fecha_inicio_inscripcion: string;
   fecha_fin_inscripcion: string;
-  es_gratuito: boolean;
-  permite_externos: boolean;
+
+  requiere_nota: boolean;
+  nota_aprobacion: number | null;
+
+  requiere_asistencia: boolean;
+  asistencia_minima_pct: number | null;
+
+  cupo_maximo: number;
+
+  id_facultad: string | null;
 };
+
+// =========================================================
+// COMPONENTE PRINCIPAL
+// =========================================================
 
 export default function EditarEvento() {
   const { id } = useParams<{ id: string }>();
 
   const [evento, setEvento] = useState<EventoForm | null>(null);
 
-  // imagen solo de ejemplo (no backend todavía)
-  const [imagenPreview] = useState<string | null>(null);
+  const [facultades, setFacultades] = useState<Facultad[]>([]);
+  const [carrerasFiltradas, setCarrerasFiltradas] = useState<Carrera[]>([]);
+  const [carrerasEvento, setCarrerasEvento] = useState<CarreraEvento[]>([]);
+  const [idCarreraSeleccionada, setIdCarreraSeleccionada] = useState("");
 
-  // catálogos
-  const [carrerasCatalogo, setCarrerasCatalogo] = useState<Carrera[]>([]);
-  const [requisitosCatalogo, setRequisitosCatalogo] = useState<RequisitoCatalogo[]>([]);
+  const [requisitosCatalogo, setRequisitosCatalogo] = useState<
+    RequisitoCatalogo[]
+  >([]);
+  const [requisitosEvento, setRequisitosEvento] = useState<
+    RequisitoEvento[]
+  >([]);
+  const [idReqSeleccionado, setIdReqSeleccionado] = useState("");
 
-  // tarifas del evento
   const [tarifas, setTarifas] = useState<Tarifa[]>([]);
   const [tipoParticipante, setTipoParticipante] =
     useState<TipoParticipante>("ESTUDIANTE");
-  const [valorTarifa, setValorTarifa] = useState<string>("");
+  const [valorTarifa, setValorTarifa] = useState("");
 
-  // carreras asociadas al evento
-  const [carrerasEvento, setCarrerasEvento] = useState<CarreraEvento[]>([]);
-  const [idCarreraSeleccionada, setIdCarreraSeleccionada] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  // requisitos asociados al evento
-  const [requisitosEvento, setRequisitosEvento] = useState<RequisitoEvento[]>([]);
-  const [idReqSeleccionado, setIdReqSeleccionado] = useState<string>("");
-
-  // estados de carga / guardado
-  const [loading, setLoading] = useState<boolean>(true);
-  const [saving, setSaving] = useState<boolean>(false);
-
-  // alertas
   const [alerta, setAlerta] = useState<{
     status: "success" | "error" | "info";
     title: string;
@@ -112,77 +129,90 @@ export default function EditarEvento() {
     setTimeout(() => setAlerta(null), 3500);
   };
 
-  // Helpers para recargar partes específicas
+  // =========================================================
+  // LOADERS
+  // =========================================================
+
+  const loadFacultades = async () => {
+    const { data } = await ClientAxios.get("/facultades");
+    setFacultades(data);
+  };
+
+  const loadCarrerasFiltradas = async (idFacultad: string) => {
+    if (!idFacultad) return setCarrerasFiltradas([]);
+
+    const { data } = await ClientAxios.get(
+      `/carrera?facultad=${idFacultad}`
+    );
+    setCarrerasFiltradas(data);
+  };
+
+  const loadCarrerasEvento = async () => {
+    const { data } = await ClientAxios.get(`/evento-carrera?evento=${id}`);
+    setCarrerasEvento(data);
+  };
+
   const loadTarifas = async () => {
-    if (!id) return;
     const { data } = await ClientAxios.get(`/eventos/${id}/tarifas`);
     setTarifas(data || []);
   };
 
-  const loadCarrerasEvento = async () => {
-    if (!id) return;
-    const { data } = await ClientAxios.get(`/evento-carrera?evento=${id}`);
-    setCarrerasEvento(data || []);
+  const loadRequisitosCatalogo = async () => {
+    const { data } = await ClientAxios.get("/requerimiento");
+    setRequisitosCatalogo(data || []);
   };
 
   const loadRequisitosEvento = async () => {
-    if (!id) return;
     const { data } = await ClientAxios.get(`/eventos/${id}/requisitos`);
     setRequisitosEvento(data || []);
   };
 
-  const loadCatalogos = async () => {
-    const [carrerasRes, requisitosRes] = await Promise.all([
-      ClientAxios.get("/carrera"),
-      ClientAxios.get("/requerimiento"),
-    ]);
-    setCarrerasCatalogo(carrerasRes.data || []);
-    setRequisitosCatalogo(requisitosRes.data || []);
-  };
-
   const loadEvento = async () => {
-    if (!id) return;
     const { data } = await ClientAxios.get(`/eventos/${id}`);
 
-    // Normalización de fechas: nos quedamos con YYYY-MM-DD
-    const toDateInput = (value?: string | null) =>
-      value ? value.toString().slice(0, 10) : "";
+    const toDate = (v: any) => (v ? v.toString().slice(0, 10) : "");
 
-    const form: EventoForm = {
-      nombre_evento: data.nombre_evento ?? "",
+    setEvento({
+      nombre_evento: data.nombre_evento,
       descripcion: data.descripcion ?? "",
       contenidos: data.contenidos ?? "",
-      modalidad: (data.modalidad as EventoForm["modalidad"]) || "PRESENCIAL",
-      lugar: data.lugar ?? "",
-      fecha_inicio: toDateInput(data.fecha_inicio),
-      fecha_fin: toDateInput(data.fecha_fin),
-      fecha_inicio_inscripcion: toDateInput(data.fecha_inicio_inscripcion),
-      fecha_fin_inscripcion: toDateInput(data.fecha_fin_inscripcion),
-      // si todavía no existen en BD, se manejarán solo en frontend
-      es_gratuito: !!data.es_gratuito,
-      permite_externos: !!data.permite_externos,
-    };
+      objetivos: data.objetivos ?? "",
+      imagen_url: data.imagen_url ?? "",
 
-    setEvento(form);
+      fecha_inicio: toDate(data.fecha_inicio),
+      fecha_fin: toDate(data.fecha_fin),
+      fecha_inicio_inscripcion: toDate(data.fecha_inicio_inscripcion),
+      fecha_fin_inscripcion: toDate(data.fecha_fin_inscripcion),
+
+      requiere_nota: !!data.requiere_nota,
+      nota_aprobacion: data.nota_aprobacion ?? null,
+
+      requiere_asistencia: !!data.requiere_asistencia,
+      asistencia_minima_pct: data.asistencia_minima_pct ?? null,
+
+      cupo_maximo: data.cupo_maximo,
+
+      id_facultad: data.facultad ? String(data.facultad.id_facultad) : null,
+    });
+
+    if (data.facultad) {
+      await loadCarrerasFiltradas(data.facultad.id_facultad);
+    }
   };
 
   const loadTodo = async () => {
     try {
       setLoading(true);
       await Promise.all([
+        loadFacultades(),
         loadEvento(),
-        loadTarifas(),
         loadCarrerasEvento(),
+        loadTarifas(),
+        loadRequisitosCatalogo(),
         loadRequisitosEvento(),
-        loadCatalogos(),
       ]);
     } catch (error) {
-      console.error("Error al cargar datos del evento:", error);
-      showAlert(
-        "error",
-        "Error al cargar el evento",
-        "Verifica que el backend esté ejecutándose y que el ID del evento sea válido."
-      );
+      showAlert("error", "Error al cargar datos del evento");
     } finally {
       setLoading(false);
     }
@@ -190,98 +220,65 @@ export default function EditarEvento() {
 
   useEffect(() => {
     void loadTodo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // handlers de cambios en campos del evento
+  // =========================================================
+  // HANDLERS
+  // =========================================================
+
   const handleChange =
     (field: keyof EventoForm) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       if (!evento) return;
-      const value =
-        e.target.type === "checkbox"
-          ? (e.target as HTMLInputElement).checked
-          : e.target.value;
-      setEvento((prev) =>
-        prev ? { ...prev, [field]: value } : prev
-      );
+      const value = e.target.type === "checkbox"
+        ? (e.target as HTMLInputElement).checked
+        : e.target.value;
+
+      setEvento({ ...evento, [field]: value });
     };
 
-  // TARIFAS
-  const handleAgregarTarifa = async () => {
-    if (!id) return;
-    if (!valorTarifa) {
-      showAlert("error", "Ingresa un valor para la tarifa.");
-      return;
-    }
+  const handleChangeFacultad = async (
+    e: React.ChangeEvent<HTMLSelectElement>
+  ) => {
+    if (!evento) return;
 
-    const yaExiste = tarifas.some(
-      (t) => t.tipo_participante === tipoParticipante
-    );
-    if (yaExiste) {
-      showAlert(
-        "error",
-        "Ya existe una tarifa para ese tipo de participante."
-      );
-      return;
-    }
+    const idFacultad = e.target.value || null;
+    setEvento({ ...evento, id_facultad: idFacultad });
 
-    try {
-      await ClientAxios.post(`/eventos/${id}/tarifas`, {
-        tipo_participante: tipoParticipante,
-        monto: Number(valorTarifa),
-      });
-      setValorTarifa("");
-      await loadTarifas();
-      showAlert("success", "Tarifa agregada correctamente.");
-    } catch (error) {
-      console.error("Error al agregar tarifa:", error);
-      showAlert("error", "No se pudo agregar la tarifa.");
-    }
+    if (idFacultad) await loadCarrerasFiltradas(idFacultad);
+    else setCarrerasFiltradas([]);
   };
 
-  const handleEliminarTarifa = async (id_tarifa_evento: number) => {
-    if (!id) return;
-    try {
-      await ClientAxios.delete(
-        `/eventos/${id}/tarifas/${id_tarifa_evento}`
-      );
-      await loadTarifas();
-      showAlert("success", "Tarifa eliminada correctamente.");
-    } catch (error) {
-      console.error("Error al eliminar tarifa:", error);
-      showAlert("error", "No se pudo eliminar la tarifa.");
-    }
-  };
+  // --------- CARRERAS ---------
 
-  // CARRERAS
   const handleAgregarCarrera = async () => {
-    if (!id) return;
     if (!idCarreraSeleccionada) {
-      showAlert("error", "Selecciona una carrera para agregar.");
-      return;
+      return showAlert("error", "Seleccione una carrera.");
     }
 
-    const idCarreraNum = Number(idCarreraSeleccionada);
+    const idCarrera = Number(idCarreraSeleccionada);
 
     const yaExiste = carrerasEvento.some(
-      (c) => c.carrera?.id_carrera === idCarreraNum
+      (c) => c.carrera.id_carrera === idCarrera
     );
-    if (yaExiste) {
-      showAlert("error", "Esa carrera ya está asignada al evento.");
-      return;
-    }
+    if (yaExiste) return showAlert("error", "Esa carrera ya está agregada.");
 
     try {
-      await ClientAxios.post(`/evento-carrera`, {
-        id_evento: id, // en tu frontend anterior usabas Number(id), aquí enviamos el uuid
-        id_carrera: idCarreraNum,
-      });
-      setIdCarreraSeleccionada("");
+      await ClientAxios.post(
+        "/evento-carrera",
+        {
+          id_evento: id,
+          id_carrera: idCarrera,
+        },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
       await loadCarrerasEvento();
-      showAlert("success", "Carrera agregada correctamente.");
+      setIdCarreraSeleccionada("");
+
+      showAlert("success", "Carrera agregada.");
     } catch (error) {
-      console.error("Error al agregar carrera:", error);
+      console.error("Error carrera:", error);
       showAlert("error", "No se pudo agregar la carrera.");
     }
   };
@@ -290,104 +287,159 @@ export default function EditarEvento() {
     try {
       await ClientAxios.delete(`/evento-carrera/${id_evento_carrera}`);
       await loadCarrerasEvento();
-      showAlert("success", "Carrera eliminada correctamente.");
-    } catch (error) {
-      console.error("Error al eliminar carrera:", error);
-      showAlert("error", "No se pudo eliminar la carrera.");
+      showAlert("success", "Carrera eliminada.");
+    } catch {
+      showAlert("error", "Error al eliminar carrera.");
     }
   };
 
-  // REQUISITOS
+  // ---------- REQUISITOS ----------
+
   const handleAgregarRequisito = async () => {
-    if (!id) return;
-    if (!idReqSeleccionado) {
-      showAlert("error", "Selecciona un requisito para agregar.");
-      return;
-    }
-
-    const idReqNum = Number(idReqSeleccionado);
-
-    const yaExiste = requisitosEvento.some(
-      (r) => r.id_requerimiento_evento === idReqNum
-    );
-    // OJO: aquí depende de cómo devuelva el backend; si no coincide el ID, igual el backend controla duplicados.
-    // Lo dejamos simple para no chocar.
+    if (!idReqSeleccionado)
+      return showAlert("error", "Seleccione un requisito.");
 
     try {
-      await ClientAxios.post(`/eventos/${id}/requisitos`, {
-        id_requerimiento: idReqNum,
-      });
-      setIdReqSeleccionado("");
+      await ClientAxios.post(
+        `/eventos/${id}/requisitos`,
+        {
+          id_requerimiento: Number(idReqSeleccionado),
+        },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
       await loadRequisitosEvento();
-      showAlert("success", "Requisito agregado correctamente.");
+      setIdReqSeleccionado("");
+
+      showAlert("success", "Requisito agregado.");
     } catch (error) {
-      console.error("Error al agregar requisito:", error);
-      showAlert("error", "No se pudo agregar el requisito.");
+      console.error("Error requisito:", error);
+      showAlert("error", "Error al agregar requisito.");
     }
   };
 
-  const handleEliminarRequisito = async (id_requerimiento_evento: number) => {
-    if (!id) return;
+  const handleEliminarRequisito = async (id_requ: number) => {
     try {
       await ClientAxios.delete(
-        `/eventos/${id}/requisitos/${id_requerimiento_evento}`
+        `/eventos/${id}/requisitos/${id_requ}`
       );
+
       await loadRequisitosEvento();
-      showAlert("success", "Requisito eliminado correctamente.");
-    } catch (error) {
-      console.error("Error al eliminar requisito:", error);
-      showAlert("error", "No se pudo eliminar el requisito.");
+      showAlert("success", "Requisito eliminado.");
+    } catch {
+      showAlert("error", "Error al eliminar requisito.");
     }
   };
 
-  // GUARDAR EVENTO
+  // ---------- TARIFAS ----------
+
+  const handleAgregarTarifa = async () => {
+    if (!valorTarifa || Number(valorTarifa) <= 0) {
+      return showAlert("error", "Ingrese un monto válido.");
+    }
+
+    const yaExiste = tarifas.some(
+      (t) => t.tipo_participante === tipoParticipante
+    );
+    if (yaExiste) {
+      return showAlert("error", "Ya existe tarifa para ese tipo.");
+    }
+
+    try {
+      await ClientAxios.post(
+        `/eventos/${id}/tarifas`,
+        {
+          tipo_participante: tipoParticipante,
+          monto: Number(valorTarifa),
+        },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+      await loadTarifas();
+      setValorTarifa("");
+
+      showAlert("success", "Tarifa agregada.");
+    } catch (error) {
+      console.error("Error tarifa:", error);
+      showAlert("error", "No se pudo agregar la tarifa.");
+    }
+  };
+
+  const handleEliminarTarifa = async (tarifaId: number) => {
+    try {
+      await ClientAxios.delete(
+        `/eventos/${id}/tarifas/${tarifaId}`
+      );
+      await loadTarifas();
+      showAlert("success", "Tarifa eliminada.");
+    } catch {
+      showAlert("error", "No se pudo eliminar la tarifa.");
+    }
+  };
+
+  // ---------- GUARDAR EVENTO ----------
+
   const handleGuardarEvento = async () => {
-    if (!id || !evento) return;
+    if (!evento) return;
+
     try {
       setSaving(true);
-      await ClientAxios.patch(`/eventos/${id}`, {
-        ...evento,
-      });
-      showAlert("success", "Datos del evento actualizados correctamente.");
-    } catch (error) {
-      console.error("Error al guardar evento:", error);
-      showAlert(
-        "error",
-        "Error al guardar el evento",
-        "Revisa la consola para más detalles."
+
+      await ClientAxios.patch(
+        `/eventos/${id}`,
+        {
+          ...evento,
+          nota_aprobacion: evento.requiere_nota
+            ? Number(evento.nota_aprobacion)
+            : null,
+          asistencia_minima_pct: evento.requiere_asistencia
+            ? Number(evento.asistencia_minima_pct)
+            : null,
+          cupo_maximo: Number(evento.cupo_maximo),
+        },
+        { headers: { "Content-Type": "application/json" } }
       );
+
+      showAlert("success", "Evento actualizado correctamente.");
+    } catch (error) {
+      console.error("Error guardar:", error);
+      showAlert("error", "No se pudo guardar el evento.");
     } finally {
       setSaving(false);
     }
   };
 
+  // =========================================================
+  // RENDER PRINCIPAL
+  // =========================================================
+
   if (loading || !evento) {
     return (
-      <Box bg={Colors.pageBgColor} minH="100vh">
+      <Box bg="white" minH="100vh">
         <NavBar />
         <Center h="70vh">
-          <Spinner size="xl" color={Colors.primaryColor} />
+          <Spinner size="xl" />
         </Center>
       </Box>
     );
   }
 
+  // =========================================================
+  // UI FINAL
+  // =========================================================
+
   return (
-    <Box bg={Colors.pageBgColor} minH="100vh">
+    <Box bg="white" minH="100vh">
       <NavBar />
 
-      <Box maxW="1100px" mx="auto" px={{ base: 4, md: 6 }} py={8}>
-        <Heading size="2xl" mb={6} textAlign="center" color={Colors.labelColor}>
+      <Box maxW="1100px" mx="auto" px={6} py={8}>
+        <Heading size="2xl" mb={6} textAlign="center" color="black">
           Configuración completa del evento
         </Heading>
 
+        {/* ALERTAS */}
         {alerta && (
-          <Alert.Root
-            status={alerta.status}
-            mb={4}
-            borderRadius="lg"
-            variant="subtle"
-          >
+          <Alert.Root status={alerta.status} variant="subtle" mb={4}>
             <Alert.Indicator />
             <Alert.Title>{alerta.title}</Alert.Title>
             {alerta.description && (
@@ -396,167 +448,142 @@ export default function EditarEvento() {
           </Alert.Root>
         )}
 
-        {/* PARTE SUPERIOR: imagen + datos generales */}
+        {/* ======================================================
+            SECCIÓN SUPERIOR: IMAGEN + DATOS GENERALES
+        ====================================================== */}
         <Grid
           templateColumns={{ base: "1fr", md: "260px 1fr" }}
           gap={6}
           mb={8}
-          alignItems="flex-start"
         >
           {/* Imagen del evento */}
           <Box
-            bg="gray.100"
-            borderRadius="xl"
             h="260px"
+            bg="#f3f3f3"
+            borderRadius="2xl"
+            border="1px dashed #ccc"
             display="flex"
             alignItems="center"
             justifyContent="center"
-            border="1px dashed"
-            borderColor="gray.300"
+            color="gray.600"
           >
-            {imagenPreview ? (
-              <img
-                src={imagenPreview}
-                alt="Imagen del evento"
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  borderRadius: "16px",
-                }}
-              />
-            ) : (
-              <Box textAlign="center" color="gray.500">
-                <Heading size="sm" mb={2}>
-                  Imagen del evento
-                </Heading>
-                <Box fontSize="xs">
-                  Solo de ejemplo (no guarda ni sube archivo)
-                </Box>
-              </Box>
-            )}
+            Imagen del evento (ejemplo)
           </Box>
 
-          {/* Nombre + descripción + lugar */}
+          {/* Datos principales */}
           <Box
-            bg={Colors.cardBgColor || "white"}
+            bg="white"
+            border="1px solid #e5e5e5"
             borderRadius="2xl"
             boxShadow="md"
             p={5}
           >
             <Field.Root mb={4}>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Nombre del evento
-              </Field.Label>
+              <Field.Label color="black">Nombre del evento</Field.Label>
               <Input
+                color="black"
                 value={evento.nombre_evento}
                 onChange={handleChange("nombre_evento")}
-                color="black"
               />
             </Field.Root>
 
             <Field.Root mb={4}>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Descripción
-              </Field.Label>
+              <Field.Label color="black">Descripción</Field.Label>
               <Textarea
+                color="black"
                 value={evento.descripcion}
                 onChange={handleChange("descripcion")}
-                minH="90px"
-                color="black"
               />
             </Field.Root>
 
-            <Field.Root>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Lugar
-              </Field.Label>
-              <Input
-                value={evento.lugar}
-                onChange={handleChange("lugar")}
+            <Field.Root mb={4}>
+              <Field.Label color="black">Objetivos</Field.Label>
+              <Textarea
                 color="black"
+                value={evento.objetivos}
+                onChange={handleChange("objetivos")}
               />
             </Field.Root>
           </Box>
         </Grid>
 
-        {/* CONTENIDOS + REQUISITOS */}
+        {/* ======================================================
+            CONTENIDOS + REQUISITOS
+        ====================================================== */}
         <Grid
           templateColumns={{ base: "1fr", md: "1.2fr 1fr" }}
           gap={6}
           mb={8}
-          alignItems="stretch"
         >
           {/* Contenidos */}
           <Box
-            bg={Colors.cardBgColor || "white"}
+            bg="white"
+            border="1px solid #e5e5e5"
             borderRadius="2xl"
             boxShadow="md"
             p={5}
           >
-            <Flex justify="space-between" align="center" mb={3}>
-              <Heading size="md" color={Colors.labelColor}>
-                Contenidos
-              </Heading>
-            </Flex>
-
+            <Heading size="md" color="black" mb={3}>
+              Contenidos
+            </Heading>
             <Textarea
+              minH="150px"
+              color="black"
               value={evento.contenidos}
               onChange={handleChange("contenidos")}
-              minH="140px"
-              color="black"
             />
           </Box>
 
-          {/* Requisitos (catálogo + seleccionados) */}
+          {/* Requisitos */}
           <Box
-            bg={Colors.cardBgColor || "white"}
+            bg="white"
+            border="1px solid #e5e5e5"
             borderRadius="2xl"
             boxShadow="md"
             p={5}
           >
-            <Flex justify="space-between" align="center" mb={3}>
-              <Heading size="md" color={Colors.labelColor}>
-                Requisitos para inscribirse
-              </Heading>
-            </Flex>
+            <Heading size="md" color="black" mb={3}>
+              Requisitos para inscribirse
+            </Heading>
 
-            <Field.Root mb={3}>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Añadir requisito
-              </Field.Label>
-              <HStack>
-                <NativeSelect.Root flex="1">
-                  <NativeSelect.Field
-                    value={idReqSeleccionado}
-                    onChange={(e) => setIdReqSeleccionado(e.target.value)}
-                  >
-                    <option value="">Seleccione requisito</option>
-                    {requisitosCatalogo.map((r) => (
-                      <option
-                        key={r.id_requerimiento}
-                        value={r.id_requerimiento}
-                      >
-                        {r.nombre}
-                      </option>
-                    ))}
-                  </NativeSelect.Field>
-                  <NativeSelect.Indicator />
-                </NativeSelect.Root>
-                <Button onClick={handleAgregarRequisito}>Agregar</Button>
-              </HStack>
-            </Field.Root>
+            <HStack mb={3}>
+              <NativeSelect.Root flex="1">
+                <NativeSelect.Field
+                  value={idReqSeleccionado}
+                  onChange={(e) => setIdReqSeleccionado(e.target.value)}
+                >
+                  <option value="">Seleccione requisito</option>
+                  {requisitosCatalogo.map((r) => (
+                    <option key={r.id_requerimiento} value={r.id_requerimiento}>
+                      {r.nombre}
+                    </option>
+                  ))}
+                </NativeSelect.Field>
+              </NativeSelect.Root>
 
-            <Table.Root mt={3} size="sm">
+              <Button bg="black" color="white" onClick={handleAgregarRequisito}>
+                Agregar
+              </Button>
+            </HStack>
+
+            <Table.Root size="sm">
               <Table.Body>
+                {requisitosEvento.length === 0 && (
+                  <Table.Row>
+                    <Table.Cell color="gray.500">
+                      Sin requisitos agregados.
+                    </Table.Cell>
+                  </Table.Row>
+                )}
+
                 {requisitosEvento.map((r) => (
                   <Table.Row key={r.id_requerimiento_evento}>
                     <Table.Cell>{r.nombre}</Table.Cell>
                     <Table.Cell textAlign="right">
                       <IconButton
-                        aria-label="Eliminar requisito"
                         size="xs"
                         variant="ghost"
+                        aria-label="Eliminar"
                         onClick={() =>
                           handleEliminarRequisito(r.id_requerimiento_evento)
                         }
@@ -564,269 +591,159 @@ export default function EditarEvento() {
                     </Table.Cell>
                   </Table.Row>
                 ))}
-                {requisitosEvento.length === 0 && (
-                  <Table.Row>
-                    <Table.Cell colSpan={2} color="gray.500">
-                      Sin requisitos agregados todavía.
-                    </Table.Cell>
-                  </Table.Row>
-                )}
               </Table.Body>
             </Table.Root>
           </Box>
         </Grid>
 
-        {/* MODALIDAD + FECHAS */}
-        <Box
-          bg={Colors.cardBgColor || "white"}
-          borderRadius="2xl"
-          boxShadow="md"
-          p={5}
-          mb={8}
-        >
-          <Heading size="md" mb={4} color={Colors.labelColor}>
-            Modalidad y fechas
-          </Heading>
-
-          <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={4}>
-            <GridItem>
-              <Field.Root>
-                <Field.Label color={Colors.labelColor} mb={1}>
-                  Modalidad
-                </Field.Label>
-                <NativeSelect.Root size="lg">
-                  <NativeSelect.Field
-                    value={evento.modalidad}
-                    onChange={(e) =>
-                      setEvento((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              modalidad: e.target
-                                .value as EventoForm["modalidad"],
-                            }
-                          : prev
-                      )
-                    }
-                  >
-                    <option value="PRESENCIAL">Presencial</option>
-                    <option value="VIRTUAL">Virtual</option>
-                    <option value="HIBRIDO">Híbrido</option>
-                  </NativeSelect.Field>
-                  <NativeSelect.Indicator />
-                </NativeSelect.Root>
-              </Field.Root>
-            </GridItem>
-
-            <GridItem>
-              <Field.Root>
-                <Field.Label color={Colors.labelColor} mb={1}>
-                  Configuración adicional
-                </Field.Label>
-                <HStack mt={1}>
-                  <Checkbox.Root
-                    checked={evento.es_gratuito}
-                    onCheckedChange={(checked) =>
-                      setEvento((prev) =>
-                        prev
-                          ? { ...prev, es_gratuito: !!checked }
-                          : prev
-                      )
-                    }
-                    colorPalette="blue"
-                  >
-                    <Checkbox.HiddenInput />
-                    <Checkbox.Control />
-                    <Checkbox.Label>Gratuito</Checkbox.Label>
-                  </Checkbox.Root>
-                  <Checkbox.Root
-                    checked={evento.permite_externos}
-                    onCheckedChange={(checked) =>
-                      setEvento((prev) =>
-                        prev
-                          ? { ...prev, permite_externos: !!checked }
-                          : prev
-                      )
-                    }
-                    colorPalette="blue"
-                  >
-                    <Checkbox.HiddenInput />
-                    <Checkbox.Control />
-                    <Checkbox.Label>Permite externos</Checkbox.Label>
-                  </Checkbox.Root>
-                </HStack>
-              </Field.Root>
-            </GridItem>
-          </Grid>
-
-          <Box borderBottom="1px" borderColor="gray.200" my={4} />
-
-          <Grid templateColumns={{ base: "1fr", md: "repeat(4, 1fr)" }} gap={4}>
-            <Field.Root>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Fecha inicio evento
-              </Field.Label>
-              <Input
-                type="date"
-                value={evento.fecha_inicio}
-                onChange={handleChange("fecha_inicio")}
-                color="black"
-              />
-            </Field.Root>
-
-            <Field.Root>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Fecha fin evento
-              </Field.Label>
-              <Input
-                type="date"
-                value={evento.fecha_fin}
-                onChange={handleChange("fecha_fin")}
-                color="black"
-              />
-            </Field.Root>
-
-            <Field.Root>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Inicio inscripciones
-              </Field.Label>
-              <Input
-                type="date"
-                value={evento.fecha_inicio_inscripcion}
-                onChange={handleChange("fecha_inicio_inscripcion")}
-                color="black"
-              />
-            </Field.Root>
-
-            <Field.Root>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Fin inscripciones
-              </Field.Label>
-              <Input
-                type="date"
-                value={evento.fecha_fin_inscripcion}
-                onChange={handleChange("fecha_fin_inscripcion")}
-                color="black"
-              />
-            </Field.Root>
-          </Grid>
-        </Box>
-
-        {/* CARRERAS + TARIFAS */}
+        {/* ======================================================
+            FACULTAD + CARRERAS + TARIFAS
+        ====================================================== */}
         <Grid
           templateColumns={{ base: "1fr", md: "1fr 1fr" }}
           gap={6}
           mb={10}
         >
-          {/* Carreras */}
+          {/* Facultad + Carreras */}
           <Box
-            bg={Colors.cardBgColor || "white"}
+            bg="white"
+            border="1px solid #e5e5e5"
             borderRadius="2xl"
             boxShadow="md"
             p={5}
           >
-            <Heading size="md" mb={4} color={Colors.labelColor}>
+            <Heading size="md" mb={3} color="black">
+              Facultad del evento
+            </Heading>
+
+            <NativeSelect.Root size="lg" mb={4}>
+              <NativeSelect.Field
+                value={evento.id_facultad ?? ""}
+                onChange={handleChangeFacultad}
+              >
+                <option value="">Evento general (sin facultad)</option>
+                {facultades.map((f) => (
+                  <option key={f.id_facultad} value={f.id_facultad}>
+                    {f.nombre_facultad}
+                  </option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+
+            {/* Carreras */}
+            <Heading size="sm" mb={3} color="black">
               Carreras permitidas
             </Heading>
 
-            <Field.Root mb={3}>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Añadir carrera
-              </Field.Label>
-              <HStack>
-                <NativeSelect.Root flex="1">
-                  <NativeSelect.Field
-                    value={idCarreraSeleccionada}
-                    onChange={(e) =>
-                      setIdCarreraSeleccionada(e.target.value)
-                    }
-                  >
-                    <option value="">Seleccione carrera</option>
-                    {carrerasCatalogo.map((c) => (
-                      <option key={c.id_carrera} value={c.id_carrera}>
-                        {c.nombre_carrera}
-                      </option>
-                    ))}
-                  </NativeSelect.Field>
-                  <NativeSelect.Indicator />
-                </NativeSelect.Root>
-                <Button onClick={handleAgregarCarrera}>Agregar</Button>
-              </HStack>
-            </Field.Root>
+            {!evento.id_facultad && (
+              <Box color="gray.500">Seleccione una facultad primero.</Box>
+            )}
 
-            <Table.Root mt={3} size="sm">
-              <Table.Body>
-                {carrerasEvento.map((c) => (
-                  <Table.Row key={c.id_evento_carrera}>
-                    <Table.Cell>{c.carrera?.nombre_carrera}</Table.Cell>
-                    <Table.Cell textAlign="right">
-                      <IconButton
-                        aria-label="Eliminar carrera"
-                        size="xs"
-                        variant="ghost"
-                        onClick={() =>
-                          handleEliminarCarrera(c.id_evento_carrera)
-                        }
-                      />
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-                {carrerasEvento.length === 0 && (
-                  <Table.Row>
-                    <Table.Cell colSpan={2} color="gray.500">
-                      Ninguna carrera asignada aún.
-                    </Table.Cell>
-                  </Table.Row>
-                )}
-              </Table.Body>
-            </Table.Root>
+            {evento.id_facultad && (
+              <>
+                <HStack mb={3}>
+                  <NativeSelect.Root flex="1">
+                    <NativeSelect.Field
+                      value={idCarreraSeleccionada}
+                      onChange={(e) =>
+                        setIdCarreraSeleccionada(e.target.value)
+                      }
+                    >
+                      <option value="">Seleccione una carrera</option>
+                      {carrerasFiltradas.map((c) => (
+                        <option key={c.id_carrera} value={c.id_carrera}>
+                          {c.nombre_carrera}
+                        </option>
+                      ))}
+                    </NativeSelect.Field>
+                  </NativeSelect.Root>
+
+                  <Button
+                    bg="black"
+                    color="white"
+                    onClick={handleAgregarCarrera}
+                  >
+                    Agregar
+                  </Button>
+                </HStack>
+
+                <Table.Root size="sm">
+                  <Table.Body>
+                    {carrerasEvento.length === 0 && (
+                      <Table.Row>
+                        <Table.Cell color="gray.500">
+                          Ninguna carrera asignada.
+                        </Table.Cell>
+                      </Table.Row>
+                    )}
+
+                    {carrerasEvento.map((c) => (
+                      <Table.Row key={c.id_evento_carrera}>
+                        <Table.Cell>{c.carrera.nombre_carrera}</Table.Cell>
+                        <Table.Cell textAlign="right">
+                          <IconButton
+                            size="xs"
+                            variant="ghost"
+                            aria-label="Eliminar"
+                            onClick={() =>
+                              handleEliminarCarrera(c.id_evento_carrera)
+                            }
+                          />
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Root>
+              </>
+            )}
           </Box>
 
           {/* Tarifas */}
           <Box
-            bg={Colors.cardBgColor || "white"}
+            bg="white"
+            border="1px solid #e5e5e5"
             borderRadius="2xl"
             boxShadow="md"
             p={5}
           >
-            <Heading size="md" mb={4} color={Colors.labelColor}>
+            <Heading size="md" mb={3} color="black">
               Tarifas por tipo de participante
             </Heading>
 
             <Field.Root mb={3}>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Tipo de participante
-              </Field.Label>
+              <Field.Label color="black">Tipo de participante</Field.Label>
               <NativeSelect.Root>
                 <NativeSelect.Field
                   value={tipoParticipante}
                   onChange={(e) =>
-                    setTipoParticipante(e.target.value as TipoParticipante)
+                    setTipoParticipante(
+                      e.target.value as TipoParticipante
+                    )
                   }
                 >
                   <option value="ESTUDIANTE">Estudiante</option>
                   <option value="DOCENTE">Docente</option>
                   <option value="EXTERNO">Externo</option>
                 </NativeSelect.Field>
-                <NativeSelect.Indicator />
               </NativeSelect.Root>
             </Field.Root>
 
             <Field.Root mb={3}>
-              <Field.Label color={Colors.labelColor} mb={1}>
-                Valor de la tarifa (USD)
-              </Field.Label>
+              <Field.Label color="black">Valor de la tarifa (USD)</Field.Label>
               <Input
                 type="number"
                 min="0"
                 step="0.01"
+                color="black"
                 value={valorTarifa}
                 onChange={(e) => setValorTarifa(e.target.value)}
-                color="black"
               />
             </Field.Root>
 
-            <Button onClick={handleAgregarTarifa}>Agregar tarifa</Button>
+            <Button bg="black" color="white" onClick={handleAgregarTarifa}>
+              Agregar tarifa
+            </Button>
 
             <Table.Root mt={4} size="sm">
               <Table.Header>
@@ -838,7 +755,16 @@ export default function EditarEvento() {
                   <Table.ColumnHeader />
                 </Table.Row>
               </Table.Header>
+
               <Table.Body>
+                {tarifas.length === 0 && (
+                  <Table.Row>
+                    <Table.Cell colSpan={3} color="gray.500">
+                      No hay tarifas configuradas.
+                    </Table.Cell>
+                  </Table.Row>
+                )}
+
                 {tarifas.map((t) => (
                   <Table.Row key={t.id_tarifa_evento}>
                     <Table.Cell>
@@ -849,9 +775,9 @@ export default function EditarEvento() {
                     </Table.Cell>
                     <Table.Cell textAlign="right">
                       <IconButton
-                        aria-label="Eliminar tarifa"
                         size="xs"
                         variant="ghost"
+                        aria-label="Eliminar tarifa"
                         onClick={() =>
                           handleEliminarTarifa(t.id_tarifa_evento)
                         }
@@ -859,38 +785,196 @@ export default function EditarEvento() {
                     </Table.Cell>
                   </Table.Row>
                 ))}
-                {tarifas.length === 0 && (
-                  <Table.Row>
-                    <Table.Cell colSpan={3} color="gray.500">
-                      No hay tarifas configuradas aún.
-                    </Table.Cell>
-                  </Table.Row>
-                )}
               </Table.Body>
             </Table.Root>
           </Box>
         </Grid>
 
-        {/* BOTONES FINALES */}
+        {/* ======================================================
+            CERTIFICACIÓN
+        ====================================================== */}
+        <Box
+          bg="white"
+          border="1px solid #e5e5e5"
+          borderRadius="2xl"
+          boxShadow="md"
+          p={5}
+          mb={10}
+        >
+          <Heading size="md" mb={3} color="black">
+            Reglas de certificación
+          </Heading>
+
+          <HStack mb={4}>
+  {/* Requiere nota */}
+  <Checkbox.Root
+    checked={!!evento.requiere_nota}
+    onCheckedChange={(next) => {
+      const value =
+        typeof next === "boolean" ? next : (next as any)?.checked ?? false;
+      setEvento((prev) =>
+        prev ? { ...prev, requiere_nota: value } : prev
+      );
+    }}
+    colorPalette="blue"
+  >
+    <Checkbox.HiddenInput />
+    <Checkbox.Control />
+    <Checkbox.Label>Requiere nota</Checkbox.Label>
+  </Checkbox.Root>
+
+  {/* Requiere asistencia */}
+  <Checkbox.Root
+    checked={!!evento.requiere_asistencia}
+    onCheckedChange={(next) => {
+      const value =
+        typeof next === "boolean" ? next : (next as any)?.checked ?? false;
+      setEvento((prev) =>
+        prev ? { ...prev, requiere_asistencia: value } : prev
+      );
+    }}
+    colorPalette="blue"
+  >
+    <Checkbox.HiddenInput />
+    <Checkbox.Control />
+    <Checkbox.Label>Requiere asistencia</Checkbox.Label>
+  </Checkbox.Root>
+</HStack>
+
+
+          {evento.requiere_nota && (
+            <Field.Root mb={3}>
+              <Field.Label color="black">Nota mínima (0–100)</Field.Label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                color="black"
+                value={evento.nota_aprobacion ?? ""}
+                onChange={handleChange("nota_aprobacion")}
+              />
+            </Field.Root>
+          )}
+
+          {evento.requiere_asistencia && (
+            <Field.Root mb={3}>
+              <Field.Label color="black">
+                Asistencia mínima (%)
+              </Field.Label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                color="black"
+                value={evento.asistencia_minima_pct ?? ""}
+                onChange={handleChange("asistencia_minima_pct")}
+              />
+            </Field.Root>
+          )}
+
+          <Field.Root>
+            <Field.Label color="black">Cupo máximo</Field.Label>
+            <Input
+              type="number"
+              min={1}
+              color="black"
+              value={evento.cupo_maximo}
+              onChange={(e) =>
+                setEvento({
+                  ...evento,
+                  cupo_maximo: Number(e.target.value),
+                })
+              }
+            />
+          </Field.Root>
+        </Box>
+
+        {/* ======================================================
+            FECHAS — INSCRIPCIÓN + EVENTO
+        ====================================================== */}
+        <Box
+          bg="white"
+          border="1px solid #e5e5e5"
+          borderRadius="2xl"
+          boxShadow="md"
+          p={5}
+          mb={10}
+        >
+          <Heading size="md" mb={3} color="black">
+            Fechas de inscripción
+          </Heading>
+
+          <Grid templateColumns={{ base: "1fr", md: "repeat(2, 1fr)" }} gap={4}>
+            <Field.Root>
+              <Field.Label color="black">
+                Inicio inscripciones
+              </Field.Label>
+              <Input
+                type="date"
+                color="black"
+                value={evento.fecha_inicio_inscripcion}
+                onChange={handleChange("fecha_inicio_inscripcion")}
+              />
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label color="black">
+                Fin inscripciones
+              </Field.Label>
+              <Input
+                type="date"
+                color="black"
+                value={evento.fecha_fin_inscripcion}
+                onChange={handleChange("fecha_fin_inscripcion")}
+              />
+            </Field.Root>
+          </Grid>
+
+          <Box borderBottom="1px solid #ddd" my={4} />
+
+          <Heading size="md" mb={3} mt={3} color="black">
+            Fechas del evento
+          </Heading>
+
+          <Grid templateColumns={{ base: "1fr", md: "repeat(2, 1fr)" }} gap={4}>
+            <Field.Root>
+              <Field.Label color="black">Fecha inicio</Field.Label>
+              <Input
+                type="date"
+                color="black"
+                value={evento.fecha_inicio}
+                onChange={handleChange("fecha_inicio")}
+              />
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label color="black">Fecha fin</Field.Label>
+              <Input
+                type="date"
+                color="black"
+                value={evento.fecha_fin}
+                onChange={handleChange("fecha_fin")}
+              />
+            </Field.Root>
+          </Grid>
+        </Box>
+
+        {/* ======================================================
+            BOTONES
+        ====================================================== */}
         <Flex justify="flex-end" gap={3}>
           <Button
             variant="outline"
-            colorScheme="gray"
-            onClick={() => {
-              void loadTodo();
-              showAlert(
-                "info",
-                "Datos recargados desde el backend",
-                "Se restauró la información real del evento."
-              );
-            }}
+            borderColor="black"
+            color="black"
+            onClick={loadTodo}
           >
-            Restaurar desde backend
+            Restaurar
           </Button>
+
           <Button
-            bg={Colors.primaryColor}
+            bg="black"
             color="white"
-            _hover={{ bg: Colors.hoverColor || Colors.primaryColor }}
             onClick={handleGuardarEvento}
             loading={saving}
           >
