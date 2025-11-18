@@ -122,5 +122,5 @@ Sí, pero ten en cuenta que puede ser más difícil investigar y hacer seguimien
 
 Este Código de Conducta puede ser actualizado ocasionalmente. Los cambios significativos serán comunicados a la comunidad.
 
-**Última actualización:** Enero 2025
+**Última actualización:** Noviembre 2025
 
