@@ -4,34 +4,30 @@ import {
   Field,
   Heading,
   Input,
-  NativeSelect,
   Textarea,
   Flex,
   Spinner,
   Center,
-  SimpleGrid, // <-- Importamos SimpleGrid
-  GridItem, // <-- Importamos GridItem
-  Checkbox, // <-- Importado para 'es_gratuito'
-  Stack, // <-- Importamos Stack para agrupar
-} from '@chakra-ui/react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import ClientAxios from '@/config/axios';
-import { Colors } from '@/theme/Colors';
-import NavBar from '@/components/ui/NavBar';
+  SimpleGrid,
+  GridItem,
+  Checkbox,
+  VStack,
+  Image,
+} from "@chakra-ui/react";
 
-// --- NUEVA FUNCIÓN ---
-// Helper para formatear fechas ISO (lo que viene del backend)
-// a 'YYYY-MM-DD' (lo que necesita <Input type="date">)
-const formatDateForInput = (dateString: string | Date | undefined) => {
-  if (!dateString) return '';
-  try {
-    const date = new Date(dateString);
-    return date.toISOString().split('T')[0];
-  } catch (error) {
-    console.error('Error formateando fecha:', dateString, error);
-    return '';
-  }
+import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import ClientAxios from "@/config/axios";
+import NavBar from "@/components/ui/NavBar";
+import ImageUploaderEvento from "@/components/ui/ImageUploaderEvento";
+
+// --------------------------
+// Helper para fechas
+// --------------------------
+const formatDateForInput = (dateString: any) => {
+  if (!dateString) return "";
+  const d = new Date(dateString);
+  return d.toISOString().slice(0, 10);
 };
 
 export default function EventoDetalle() {
@@ -42,13 +38,23 @@ export default function EventoDetalle() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // ==========================================
+  // Cargar evento
+  // ==========================================
   const fetchEvento = async () => {
     try {
       setLoading(true);
       const { data } = await ClientAxios.get(`/eventos/${id}`);
-      setEvento(data);
+
+      setEvento({
+        ...data,
+        fecha_inicio: formatDateForInput(data.fecha_inicio),
+        fecha_fin: formatDateForInput(data.fecha_fin),
+        fecha_inicio_inscripcion: formatDateForInput(data.fecha_inicio_inscripcion),
+        fecha_fin_inscripcion: formatDateForInput(data.fecha_fin_inscripcion),
+      });
     } catch (error) {
-      console.error('Error al cargar evento:', error);
+      console.error("Error al cargar evento:", error);
     } finally {
       setLoading(false);
     }
@@ -58,20 +64,27 @@ export default function EventoDetalle() {
     if (id) fetchEvento();
   }, [id]);
 
+  // ==========================================
+  // Guardar cambios
+  // ==========================================
   const handleSave = async () => {
     try {
       setSaving(true);
-      // El servicio backend de update es robusto y re-valida
-      // las fechas y costos enviados.
-      await ClientAxios.patch(`/eventos/${id}`, evento);
-      alert('Cambios guardados correctamente');
+
+      const payload = {
+        ...evento,
+        nota_aprobacion: evento.requiere_nota ? Number(evento.nota_aprobacion) : null,
+        asistencia_minima_pct: evento.requiere_asistencia
+          ? Number(evento.asistencia_minima_pct)
+          : null,
+        cupo_maximo: Number(evento.cupo_maximo),
+      };
+
+      await ClientAxios.patch(`/eventos/${id}`, payload);
+
+      alert("Cambios guardados correctamente");
     } catch (error: any) {
-      console.error('Error al guardar:', error);
-      alert(
-        `Hubo un error al guardar: ${
-          error.response?.data?.message || error.message
-        }`,
-      );
+      alert(error.response?.data?.message || "Error al guardar cambios");
     } finally {
       setSaving(false);
     }
@@ -79,417 +92,296 @@ export default function EventoDetalle() {
 
   const handleConfigurar = () => navigate(`/Evento/${id}/configurar`);
 
-  if (loading) {
+  if (loading || !evento) {
     return (
-      <Box bg={Colors.pageBgColor} minH="100vh">
+      <Box bg="white" minH="100vh">
         <NavBar />
-        <Center h="50vh">
-          <Spinner size="xl" color={Colors.primaryColor} />
+        <Center h="70vh">
+          <Spinner size="xl" />
         </Center>
       </Box>
     );
   }
 
-  if (!evento) return <Box p={6}>No se encontró el evento.</Box>;
-
   return (
-    <Box bg={Colors.pageBgColor} minH="100vh">
+    <Box bg="white" minH="100vh">
       <NavBar />
-
       <Flex justify="center" px={4} pb={10}>
         <Box
           w="100%"
-          maxW="900px"
-          bg={Colors.cardBgColor || 'white'}
+          maxW="850px"
+          bg="white"
+          border="1px solid #ddd"
           p={{ base: 6, md: 8 }}
           borderRadius="2xl"
-          boxShadow="xl"
+          boxShadow="lg"
         >
-          <Heading size="xl" mb={6} color={Colors.labelColor} textAlign="center">
+          <Heading size="xl" mb={8} textAlign="center" color="black">
             Configuración del Evento
           </Heading>
 
-          {/* Usamos un Grid para ordenar los campos */}
-          <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
-            {/* --- COLUMNA 1 --- */}
-            <GridItem as={Stack} gap={4}>
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Nombre del Evento
-                </Field.Label>
+          {/* ============================
+              IMAGEN DEL EVENTO
+          ============================ */}
+          <VStack mb={6}>
+            <Image
+              borderRadius="xl"
+              boxSize="260px"
+              objectFit="cover"
+              src={
+                evento.imagen_url ||
+                "https://cdn-icons-png.flaticon.com/512/6596/6596121.png"
+              }
+              alt="Imagen del evento"
+              border="2px solid #ccc"
+            />
+
+            <ImageUploaderEvento
+              eventoId={id!}
+              onUpload={(url) => setEvento((prev: any) => ({ ...prev, imagen_url: url }))}
+            />
+          </VStack>
+
+          {/* ============================
+              FORMULARIO PRINCIPAL
+          ============================ */}
+          <SimpleGrid columns={{ base: 1 }} gap={6}>
+            <GridItem>
+              <Field.Root mb={4}>
+                <Field.Label color="black">Nombre del evento</Field.Label>
                 <Input
-                  value={evento.nombre_evento || ''}
+                  bg="white"
+                  color="black"
+                  value={evento.nombre_evento}
                   onChange={(e) =>
                     setEvento({ ...evento, nombre_evento: e.target.value })
                   }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
                 />
               </Field.Root>
 
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Lugar (si aplica)
-                </Field.Label>
-                <Input
-                  value={evento.lugar || ''}
+              <Field.Root mb={4}>
+                <Field.Label color="black">Descripción</Field.Label>
+                <Textarea
+                  bg="white"
+                  color="black"
+                  minH="110px"
+                  value={evento.descripcion}
                   onChange={(e) =>
-                    setEvento({ ...evento, lugar: e.target.value })
+                    setEvento({ ...evento, descripcion: e.target.value })
                   }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
-                  placeholder="Ej: Auditorio FISEI"
                 />
               </Field.Root>
 
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Fecha de Inicio (Evento)
-                </Field.Label>
+              <Field.Root mb={4}>
+                <Field.Label color="black">Contenidos</Field.Label>
+                <Textarea
+                  bg="white"
+                  color="black"
+                  minH="110px"
+                  value={evento.contenidos}
+                  onChange={(e) =>
+                    setEvento({ ...evento, contenidos: e.target.value })
+                  }
+                />
+              </Field.Root>
+
+              <Field.Root mb={4}>
+                <Field.Label color="black">Objetivos</Field.Label>
+                <Textarea
+                  bg="white"
+                  color="black"
+                  minH="110px"
+                  value={evento.objetivos}
+                  onChange={(e) =>
+                    setEvento({ ...evento, objetivos: e.target.value })
+                  }
+                />
+              </Field.Root>
+            </GridItem>
+
+            {/* ============================
+                FECHAS (INSCRIPCIÓN + EVENTO)
+            ============================ */}
+            <GridItem>
+              <Heading size="md" color="black" mb={4}>
+                Fechas del evento
+              </Heading>
+
+              <Field.Root mb={3}>
+                <Field.Label color="black">Inicio del evento</Field.Label>
                 <Input
+                  bg="white"
                   type="date"
-                  value={formatDateForInput(evento.fecha_inicio)}
+                  value={evento.fecha_inicio}
                   onChange={(e) =>
                     setEvento({ ...evento, fecha_inicio: e.target.value })
                   }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
                 />
               </Field.Root>
 
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Fecha de Inicio (Inscripción)
-                </Field.Label>
+              <Field.Root mb={3}>
+                <Field.Label color="black">Fin del evento</Field.Label>
                 <Input
+                  bg="white"
                   type="date"
-                  value={formatDateForInput(evento.fecha_inicio_inscripcion)}
+                  value={evento.fecha_fin}
+                  onChange={(e) =>
+                    setEvento({ ...evento, fecha_fin: e.target.value })
+                  }
+                />
+              </Field.Root>
+
+              <Heading size="md" color="black" mt={6} mb={4}>
+                Fechas de inscripción
+              </Heading>
+
+              <Field.Root mb={3}>
+                <Field.Label color="black">Inicio inscripciones</Field.Label>
+                <Input
+                  bg="white"
+                  type="date"
+                  value={evento.fecha_inicio_inscripcion}
                   onChange={(e) =>
                     setEvento({
                       ...evento,
                       fecha_inicio_inscripcion: e.target.value,
                     })
                   }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
                 />
               </Field.Root>
 
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Hora Inicio
-                </Field.Label>
+              <Field.Root mb={3}>
+                <Field.Label color="black">Fin inscripciones</Field.Label>
                 <Input
-                  type="time"
-                  value={evento.hora_inicio || ''}
-                  onChange={(e) =>
-                    setEvento({ ...evento, hora_inicio: e.target.value })
-                  }
-                  borderRadius="md"
-                  size="lg"
                   bg="white"
-                />
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Cupo Máximo
-                </Field.Label>
-                <Input
-                  type="number"
-                  value={evento.cupo_maximo || 0}
-                  onChange={(e) =>
-                    setEvento({
-                      ...evento,
-                      cupo_maximo: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
-                />
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Nota Mín. Aprobación (0-100)
-                </Field.Label>
-                <Input
-                  type="number"
-                  value={evento.nota_aprobacion || 0}
-                  onChange={(e) =>
-                    setEvento({
-                      ...evento,
-                      nota_aprobacion: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
-                />
-              </Field.Root>
-            </GridItem>
-
-            {/* --- COLUMNA 2 --- */}
-            <GridItem as={Stack} gap={4}>
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Modalidad
-                </Field.Label>
-                <NativeSelect.Root size="lg">
-                  <NativeSelect.Field
-                    value={evento.modalidad}
-                    onChange={(e) =>
-                      setEvento({ ...evento, modalidad: e.target.value })
-                    }
-                    borderRadius="md"
-                    bg="white"
-                  >
-                    <option value="PRESENCIAL">Presencial</option>
-                    <option value="VIRTUAL">Virtual</option>
-                    <option value="HIBRIDO">Híbrido</option>
-                  </NativeSelect.Field>
-                  <NativeSelect.Indicator />
-                </NativeSelect.Root>
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Número de Horas
-                </Field.Label>
-                <Input
-                  type="number"
-                  value={evento.numero_horas || 0}
-                  onChange={(e) =>
-                    setEvento({
-                      ...evento,
-                      numero_horas: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
-                />
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Fecha de Fin (Evento)
-                </Field.Label>
-                <Input
                   type="date"
-                  value={formatDateForInput(evento.fecha_fin)}
-                  onChange={(e) =>
-                    setEvento({ ...evento, fecha_fin: e.target.value })
-                  }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
-                />
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Fecha de Fin (Inscripción)
-                </Field.Label>
-                <Input
-                  type="date"
-                  value={formatDateForInput(evento.fecha_fin_inscripcion)}
+                  value={evento.fecha_fin_inscripcion}
                   onChange={(e) =>
                     setEvento({
                       ...evento,
                       fecha_fin_inscripcion: e.target.value,
                     })
                   }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
-                />
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Hora Fin
-                </Field.Label>
-                <Input
-                  type="time"
-                  value={evento.hora_fin || ''}
-                  onChange={(e) =>
-                    setEvento({ ...evento, hora_fin: e.target.value })
-                  }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
-                />
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Costo ($)
-                </Field.Label>
-                <Input
-                  type="number"
-                  value={evento.costo || 0}
-                  onChange={(e) =>
-                    setEvento({
-                      ...evento,
-                      costo: parseFloat(e.target.value) || 0,
-                    })
-                  }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
-                  disabled={evento.es_gratuito} // Deshabilitado si es gratuito
-                />
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Asistencia Mín. Aprobación (%)
-                </Field.Label>
-                <Input
-                  type="number"
-                  value={evento.asistencia_minima_pct || 0}
-                  onChange={(e) =>
-                    setEvento({
-                      ...evento,
-                      asistencia_minima_pct: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  borderRadius="md"
-                  size="lg"
-                  bg="white"
                 />
               </Field.Root>
             </GridItem>
 
-            {/* --- CAMPOS COMPLETOS (Descripción y Checkbox) --- */}
-            <GridItem colSpan={{ base: 1, md: 2 }}>
-              <Field.Root>
-                <Field.Label
-                  mb={2}
-                  fontWeight="medium"
-                  color={Colors.labelColor}
-                >
-                  Descripción
-                </Field.Label>
-                <Textarea
-                  value={evento.descripcion || ''}
-                  onChange={(e) =>
-                    setEvento({ ...evento, descripcion: e.target.value })
-                  }
-                  borderRadius="md"
-                  size="lg"
-                  minH="120px"
-                  bg="white"
-                />
-              </Field.Root>
-            </GridItem>
+            {/* ============================
+                REGLAS DE CERTIFICACIÓN
+            ============================ */}
+            <GridItem>
+              <Heading size="md" color="black" mb={3}>
+                Reglas de certificación
+              </Heading>
 
-            <GridItem colSpan={{ base: 1, md: 2 }}>
+              {/* --- Requiere nota --- */}
               <Checkbox.Root
-                checked={evento.es_gratuito}
-                onCheckedChange={(e) => {
-                  const checked = e.valueOf();
-                  setEvento({
-                    ...evento,
-                    es_gratuito: checked,
-                    // Si es gratuito, seteamos costo a 0
-                    costo: checked ? 0 : evento.costo,
-                  });
-                }}
-                size="lg"
-                colorScheme="teal" // Usa el color primario del tema
+                checked={!!evento.requiere_nota}
+                onCheckedChange={(checked) =>
+                  setEvento((prev: any) => ({
+                    ...prev,
+                    requiere_nota: !!checked,
+                    nota_aprobacion: checked ? prev.nota_aprobacion : null,
+                  }))
+                }
+                mt={2}
               >
+                <Checkbox.HiddenInput />
                 <Checkbox.Control />
-                <Checkbox.Label>Es Gratuito</Checkbox.Label>
+                <Checkbox.Label color="black">Requiere nota</Checkbox.Label>
               </Checkbox.Root>
+
+              {evento.requiere_nota && (
+                <Field.Root mt={2}>
+                  <Field.Label color="black">Nota mínima</Field.Label>
+                  <Input
+                    bg="white"
+                    type="number"
+                    value={evento.nota_aprobacion ?? ""}
+                    onChange={(e) =>
+                      setEvento((prev: any) => ({
+                        ...prev,
+                        nota_aprobacion: e.target.value,
+                      }))
+                    }
+                  />
+                </Field.Root>
+              )}
+
+              {/* --- Requiere asistencia --- */}
+              <Checkbox.Root
+                checked={!!evento.requiere_asistencia}
+                onCheckedChange={(checked) =>
+                  setEvento((prev: any) => ({
+                    ...prev,
+                    requiere_asistencia: !!checked,
+                    asistencia_minima_pct: checked ? prev.asistencia_minima_pct : null,
+                  }))
+                }
+                mt={4}
+              >
+                <Checkbox.HiddenInput />
+                <Checkbox.Control />
+                <Checkbox.Label color="black">Requiere asistencia</Checkbox.Label>
+              </Checkbox.Root>
+
+              {evento.requiere_asistencia && (
+                <Field.Root mt={2}>
+                  <Field.Label color="black">Asistencia mínima (%)</Field.Label>
+                  <Input
+                    bg="white"
+                    type="number"
+                    value={evento.asistencia_minima_pct ?? ""}
+                    onChange={(e) =>
+                      setEvento((prev: any) => ({
+                        ...prev,
+                        asistencia_minima_pct: e.target.value,
+                      }))
+                    }
+                  />
+                </Field.Root>
+              )}
+
+              {/* CUPOS */}
+              <Field.Root mt={4}>
+                <Field.Label color="black">Cupo máximo</Field.Label>
+                <Input
+                  bg="white"
+                  type="number"
+                  value={evento.cupo_maximo}
+                  onChange={(e) =>
+                    setEvento({
+                      ...evento,
+                      cupo_maximo: e.target.value,
+                    })
+                  }                />
+              </Field.Root>
             </GridItem>
           </SimpleGrid>
 
+          {/* ============================
+              BOTONES ORIGINALES
+          ============================ */}
           <Flex justify="space-between" mt={8} wrap="wrap" gap={4}>
             <Button
               bg="gray.500"
               color="white"
-              _hover={{ bg: 'gray.600' }}
+              _hover={{ bg: "gray.600" }}
               onClick={handleSave}
               loading={saving}
               size="lg"
-              flexGrow={1} // Hacer que los botones crezcan
+              flexGrow={1}
             >
               Guardar cambios
             </Button>
 
             <Button
-              bg={Colors.primaryColor}
+              bg="#0066FF"
               color="white"
-              _hover={{
-                bg: Colors.hoverColor || Colors.primaryColor,
-                opacity: 0.9,
-              }}
+              _hover={{ bg: "#0052d6" }}
               onClick={handleConfigurar}
               size="lg"
-              flexGrow={1} // Hacer que los botones crezcan
+              flexGrow={1}
             >
               Configurar (Requisitos, Staff, etc.)
             </Button>
