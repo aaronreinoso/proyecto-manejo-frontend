@@ -124,12 +124,13 @@ const ImageUploader = ({ usuarioId }: UploaderProps) => {
       setFiles([]);
       // Opcional: Forzar recarga de la página para ver la nueva foto
       window.location.reload(); 
-    } catch (error: any) {
-      setErrorMsg(
-        typeof error === "string"
+    } catch (error: unknown) {
+      const errorMsg = error instanceof Error 
+        ? error.message 
+        : typeof error === "string"
           ? error
-          : error?.message || "Error inesperado al subir archivos"
-      );
+          : "Error inesperado al subir archivos";
+      setErrorMsg(errorMsg);
       setUploadStatus({ isUploading: false, success: false });
       setFiles([]);
     }
@@ -215,7 +216,7 @@ const ImageUploader = ({ usuarioId }: UploaderProps) => {
               setIsUploading(true);
               try {
                 await handleUpload();
-              } catch (error) {
+              } catch {
                 // ya manejado en handleUpload
               } finally {
                 setIsUploading(false);

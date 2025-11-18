@@ -267,7 +267,8 @@ export default function Perfil() {
                                 <>
                                     <Field.Root>
                                         <Field.Label _dark={{ color: Colors.labelColor }}>Facultad</Field.Label>
-                                        <GenericSelect
+                                        <Box w="100%" _dark={{ bg: "white", borderRadius: "md", padding: 0 }}>
+                                          <GenericSelect
                                             items={[
                                                 opcionNoPertenece,
                                                 ...facultades.map(f => ({ label: f.nombre_facultad, value: f.id_facultad }))
@@ -276,12 +277,14 @@ export default function Perfil() {
                                             onChange={handleFacultadChange}
                                             placeholder="Selecciona una facultad"
                                             disabled={!canEditCareer}
-                                        />
+                                          />
+                                        </Box>
                                     </Field.Root>
 
                                     <Field.Root>
                                         <Field.Label _dark={{ color: Colors.labelColor }}>Carrera</Field.Label>
-                                        <GenericSelect
+                                        <Box w="100%" _dark={{ bg: "white", borderRadius: "md", padding: 0 }}>
+                                          <GenericSelect
                                             items={[
                                                 ...filteredCarreras.map(c => ({ label: c.nombre_carrera, value: c.id_carrera }))
                                             ]}
@@ -290,7 +293,8 @@ export default function Perfil() {
                                             placeholder="Selecciona una carrera"
                                             // Deshabilitado si no puede editar O si no hay facultad seleccionada
                                             disabled={!canEditCareer || !selectedFacultadId || selectedFacultadId === NO_PERTENECE_VALUE} // <-- NUEVO (REQ 3)
-                                        />
+                                          />
+                                        </Box>
                                     </Field.Root>
                                 </>
                             )}
