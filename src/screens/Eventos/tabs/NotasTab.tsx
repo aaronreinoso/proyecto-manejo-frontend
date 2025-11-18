@@ -7,29 +7,15 @@ import {
   Spinner,
   Center,
   Checkbox,
-  Heading,
-  Flex,
-} from '@chakra-ui/react';
-import { useEffect, useState, useCallback } from 'react';
-import ClientAxios from '@/config/axios';
-import { toaster } from '@/components/ui/toaster';
+  Badge,
+  HStack,
+} from "@chakra-ui/react";
+import { useEffect, useState } from "react";
+import ClientAxios from "@/config/axios";
+import { Colors } from "@/theme/Colors";
+import { toaster } from "@/components/ui/toaster"; // Usamos tu componente toaster
 
-// Colores fijos para este componente
-const ComponentColors = {
-  wine: "#800000",
-  darkWine: "#600000",
-  white: "#FFFFFF",
-  black: "#1A1A1A",
-  lightGray: "#F8F9FA",
-  mediumGray: "#E2E8F0",
-  textSecondary: "#64748B",
-  borderColor: "#CBD5E0",
-  successGreen: "#059669",
-  successGreenHover: "#047857",
-  checkboxGreen: "#10B981",
-};
-
-// --- Definición de Interfaces ---
+// --- Interfaces ---
 
 interface Inscripcion {
   id_inscripcion: string;
@@ -49,7 +35,15 @@ interface Nota {
     id_inscripcion: string;
   };
   registrado_por: {
-    id_evento_personal: number;
+    id_evento_personal: string; // UUID
+  };
+}
+
+// Interfaz para buscar al profesor en el staff
+interface Personal {
+  id_evento_personal: string; // UUID
+  usuario: {
+    id_usuario: string;
   };
 }
 
@@ -57,34 +51,55 @@ interface FilaNota {
   id_inscripcion: string;
   nombre_completo: string;
   id_nota: string | null;
-  nota_final: number;
+  nota_final: number | string; // string temporalmente mientras se escribe
   aprobado: boolean;
   observaciones: string;
-}
-
-interface ApiError {
-  response?: {
-    data?: {
-      message?: string;
-    };
-  };
-  message: string;
 }
 
 export default function NotasTab({ id }: { id: string }) {
   const [filas, setFilas] = useState<FilaNota[]>([]);
   const [loading, setLoading] = useState(true);
+  const [registradorId, setRegistradorId] = useState<string | null>(null);
+  const [notaMinima, setNotaMinima] = useState<number>(70); // Valor por defecto 70 si no se configura
 
-  const ID_REGISTRADO_POR = 1;
+  // ID del usuario actual (logueado)
+  const currentUserId = localStorage.getItem("userId");
 
-  const loadData = useCallback(async () => {
+  const loadData = async () => {
     setLoading(true);
     try {
-      const [resInscripciones, resNotas] = await Promise.all([
-        ClientAxios.get(`/inscripcion?evento=${id}`),
-        ClientAxios.get(`/nota?evento=${id}`),
-      ]);
+      // 1. Obtenemos Evento (para nota mínima), Personal (para ID registrador), Inscripciones y Notas
+      const [resEvento, resPersonal, resInscripciones, resNotas] =
+        await Promise.all([
+          ClientAxios.get(`/eventos/${id}`),
+          ClientAxios.get(`/evento-personal?evento=${id}`),
+          ClientAxios.get(`/inscripcion?evento=${id}`),
+          ClientAxios.get(`/nota?evento=${id}`),
+        ]);
 
+      // Configurar Nota Mínima del evento
+      const minNota = resEvento.data.nota_aprobacion;
+      if (minNota !== undefined && minNota !== null) {
+        setNotaMinima(Number(minNota));
+      }
+
+      // Buscar ID del Personal (Profesor Logueado)
+      const personal: Personal[] = resPersonal.data;
+      const miRegistro = personal.find(
+        (p) => p.usuario.id_usuario === currentUserId
+      );
+
+      if (miRegistro) {
+        setRegistradorId(miRegistro.id_evento_personal);
+      } else {
+        toaster.create({
+          description: "No tienes permisos de personal (staff) en este evento.",
+          type: "warning",
+          duration: 5000,
+        });
+      }
+
+      // Procesar filas
       const inscripciones: Inscripcion[] = resInscripciones.data;
       const notas: Nota[] = resNotas.data;
 
@@ -101,318 +116,227 @@ export default function NotasTab({ id }: { id: string }) {
           id_nota: notaExistente?.id_nota || null,
           nota_final: notaExistente?.nota_final || 0,
           aprobado: notaExistente?.aprobado || false,
-          observaciones: notaExistente?.observaciones || '',
+          observaciones: notaExistente?.observaciones || "",
         };
       });
 
       setFilas(filasCombinadas);
-    } catch (error) {
-      const apiError = error as ApiError;
+    } catch (error: any) {
+      console.error("Error al cargar datos:", error);
       toaster.create({
-        title: 'Error al cargar datos',
-        description:
-          apiError.response?.data?.message ||
-          'No se pudieron cargar los inscritos o las notas.',
-        type: 'error',
+        description: "Error al cargar los datos de notas.",
+        type: "error",
       });
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  };
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, [id]);
 
+  // Manejador inteligente de cambios
   const handleInputChange = (
     id_inscripcion: string,
-    campo: 'nota_final' | 'aprobado' | 'observaciones' | 'id_nota',
-    valor: string | number | boolean,
+    campo: keyof FilaNota,
+    valor: any
   ) => {
     setFilas((filasActuales) =>
       filasActuales.map((f) => {
         if (f.id_inscripcion === id_inscripcion) {
-          return { ...f, [campo]: valor };
+          const nuevaFila = { ...f, [campo]: valor };
+
+          // LÓGICA AUTOMÁTICA: Si cambia la nota, recalculamos 'aprobado'
+          if (campo === "nota_final") {
+            const notaNumerica = Number(valor);
+            // Si es un número válido, comparamos con la nota mínima
+            if (!isNaN(notaNumerica)) {
+              nuevaFila.aprobado = notaNumerica >= notaMinima;
+            }
+          }
+
+          return nuevaFila;
         }
         return f;
-      }),
+      })
     );
   };
 
   const handleGuardarFila = async (fila: FilaNota) => {
+    // Validación de seguridad: ID del registrador
+    if (!registradorId) {
+      toaster.create({
+        description: "No estás asignado como personal para calificar.",
+        type: "error",
+      });
+      return;
+    }
+
+    // Validación de nota
+    const notaValor = Number(fila.nota_final);
+    if (notaValor < 0 || notaValor > 100) {
+      toaster.create({
+        description: "La nota debe estar entre 0 y 100.",
+        type: "error",
+      });
+      return;
+    }
+
     try {
       const dto = {
         id_inscripcion: fila.id_inscripcion,
-        nota_final: Number(fila.nota_final),
-        aprobado: Boolean(fila.aprobado),
+        nota_final: notaValor,
+        aprobado: fila.aprobado,
         observaciones: fila.observaciones,
-        id_registrado_por: ID_REGISTRADO_POR,
+        id_registrado_por: registradorId, // UUID Correcto
       };
 
       let response;
       if (fila.id_nota) {
+        // Actualizar
         response = await ClientAxios.patch(`/nota/${fila.id_nota}`, dto);
+        toaster.create({
+          description: `Nota actualizada correctamente.`,
+          type: "success", // En Chakra v3 a veces es "success" o "info" según el tema
+        });
       } else {
-        response = await ClientAxios.post('/nota', dto);
-
+        // Crear
+        response = await ClientAxios.post("/nota", dto);
+        // Actualizar ID en la fila para evitar duplicados si se guarda de nuevo
         handleInputChange(
           fila.id_inscripcion,
-          'id_nota',
-          response.data.id_nota,
+          "id_nota",
+          response.data.id_nota
         );
+
+        toaster.create({
+          description: `Nota registrada correctamente.`,
+          type: "success",
+        });
       }
+    } catch (error: any) {
+      console.error(error);
+      const msg = error.response?.data?.message || "Error desconocido";
+      // Si es array de errores (class-validator), mostramos el primero
+      const descripcion = Array.isArray(msg) ? msg[0] : msg;
 
       toaster.create({
-        title: 'Guardado',
-        description: `Nota de ${fila.nombre_completo} guardada.`,
-        type: 'success',
-      });
-    } catch (error) {
-      const apiError = error as ApiError;
-      toaster.create({
-        title: 'Error al guardar',
-        description: apiError.response?.data?.message || 'Error desconocido',
-        type: 'error',
+        description: `Error al guardar: ${descripcion}`,
+        type: "error",
       });
     }
   };
 
   if (loading) {
     return (
-      <Box bg={ComponentColors.lightGray} p={8} borderRadius="xl" minH="400px">
-        <Center h="300px">
-          <Box textAlign="center">
-            <Spinner size="xl" color={ComponentColors.wine} />
-            <Text mt={4} color={ComponentColors.textSecondary} fontWeight="600">
-              Cargando notas...
-            </Text>
-          </Box>
-        </Center>
-      </Box>
+      <Center p={10}>
+        <Spinner size="xl" color={Colors.primaryColor} />
+      </Center>
     );
   }
 
   return (
-    <Box
-      bg={ComponentColors.lightGray}
-      p={10}
-      borderRadius="2xl"
-      minH="100vh"
-      boxShadow="inset 0 0 25px rgba(0,0,0,0.06)"
-    >
-      {/* Header */}
-      <Box mb={10}>
-        <Heading
-          size="xl"
-          color={ComponentColors.wine}
-          fontWeight="800"
-          letterSpacing="tight"
-        >
+    <Box>
+      <HStack justify="space-between" mb={4}>
+        <Text fontSize="lg" fontWeight="bold" mb={2} color={Colors.labelColor}>
           Registro de Notas
-        </Heading>
-        <Text color={ComponentColors.textSecondary} fontSize="md" mt={2}>
-          Gestiona las calificaciones de los estudiantes inscritos
         </Text>
-      </Box>
+        <Badge colorPalette="blue" variant="subtle" size="lg">
+          Nota mínima para aprobar: {notaMinima}%
+        </Badge>
+      </HStack>
 
-      {/* Contador */}
-      <Flex justify="space-between" align="center" mb={4}>
-        <Text color={ComponentColors.textSecondary} fontSize="sm" fontWeight="600">
-          {filas.length}{' '}
-          {filas.length === 1 ? 'estudiante inscrito' : 'estudiantes inscritos'}
-        </Text>
-      </Flex>
+      <Table.Root variant="line">
+        <Table.Header>
+          <Table.Row>
+            <Table.ColumnHeader>Estudiante</Table.ColumnHeader>
+            <Table.ColumnHeader>Nota (0-100)</Table.ColumnHeader>
+            <Table.ColumnHeader>Estado</Table.ColumnHeader>
+            <Table.ColumnHeader>Observaciones</Table.ColumnHeader>
+            <Table.ColumnHeader>Acciones</Table.ColumnHeader>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {filas.map((fila) => (
+            <Table.Row key={fila.id_inscripcion}>
+              <Table.Cell fontWeight="medium">
+                {fila.nombre_completo}
+              </Table.Cell>
 
-      {/* Tabla */}
-      <Box
-        bg={ComponentColors.white}
-        borderRadius="2xl"
-        overflow="hidden"
-        boxShadow="0 8px 25px rgba(0,0,0,0.08)"
-        border="1px solid"
-        borderColor={ComponentColors.mediumGray}
-      >
-        <Box overflowX="auto">
-          <Table.Root size="md" variant="outline">
-            <Table.Header>
-              <Table.Row bg={ComponentColors.lightGray}>
-                {[
-                  'Estudiante',
-                  'Nota (0-100)',
-                  '¿Aprobado?',
-                  'Observaciones',
-                  'Acciones',
-                ].map((titulo) => (
-                  <Table.ColumnHeader
-                    key={titulo}
-                    color={ComponentColors.black}
-                    fontWeight="800"
-                    fontSize="xs"
-                    py={5}
-                    px={6}
-                    letterSpacing="1px"
-                    textTransform="uppercase"
-                    borderBottom="2px solid"
-                    borderColor={ComponentColors.mediumGray}
-                  >
-                    {titulo}
-                  </Table.ColumnHeader>
-                ))}
-              </Table.Row>
-            </Table.Header>
+              <Table.Cell>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={fila.nota_final}
+                  onChange={(e) =>
+                    handleInputChange(
+                      fila.id_inscripcion,
+                      "nota_final",
+                      e.target.value
+                    )
+                  }
+                  w="100px"
+                  borderColor={Colors.inputBorder}
+                />
+              </Table.Cell>
 
-            <Table.Body>
-              {filas.length === 0 ? (
-                <Table.Row>
-                  <Table.Cell colSpan={5} py={14} textAlign="center">
-                    <Text color={ComponentColors.textSecondary} fontSize="lg" fontWeight="700">
-                      No hay estudiantes inscritos
-                    </Text>
-                    <Text color={ComponentColors.textSecondary} fontSize="sm">
-                      Cuando existan inscripciones aparecerán aquí automáticamente
-                    </Text>
-                  </Table.Cell>
-                </Table.Row>
-              ) : (
-                filas.map((fila, idx) => (
-                  <Table.Row
-                    key={fila.id_inscripcion}
-                    bg={idx % 2 === 0 ? 'white' : '#FAFAFA'}
-                    _hover={{
-                      bg: '#F1F5F9',
-                      transform: 'scale(1.002)',
-                      transition: 'all .15s ease',
-                    }}
-                    borderBottom="1px solid"
-                    borderColor={ComponentColors.mediumGray}
-                  >
-                    <Table.Cell py={4} px={6}>
-                      <Text fontWeight="600" color={ComponentColors.black} fontSize="md">
-                        {fila.nombre_completo}
-                      </Text>
-                    </Table.Cell>
+              <Table.Cell>
+                {/* Checkbox deshabilitado para que sea solo lectura automática, 
+                    o habilitado si quieres permitir override manual. 
+                    Lo dejo "readOnly" visualmente para forzar la lógica automática. */}
+                <Checkbox.Root
+                  checked={fila.aprobado}
+                  disabled={true} // Bloqueado porque es automático según la nota
+                  colorPalette="teal"
+                >
+                  <Checkbox.Control />
+                  <Checkbox.Label>
+                    {fila.aprobado ? "Aprobado" : "Reprobado"}
+                  </Checkbox.Label>
+                </Checkbox.Root>
+              </Table.Cell>
 
-                    <Table.Cell py={4} px={6}>
-                      <Flex justify="center">
-                        <Input
-                          type="number"
-                          min={0}
-                          max={100}
-                          value={fila.nota_final}
-                          onChange={(e) =>
-                            handleInputChange(
-                              fila.id_inscripcion,
-                              'nota_final',
-                              e.target.value,
-                            )
-                          }
-                          w="100px"
-                          textAlign="center"
-                          bg="white"
-                          borderRadius="lg"
-                          color={ComponentColors.black}
-                          borderColor={ComponentColors.borderColor}
-                          borderWidth="2px"
-                          _hover={{ borderColor: ComponentColors.wine }}
-                          _focus={{
-                            borderColor: ComponentColors.wine,
-                            boxShadow: `0 0 0 2px ${ComponentColors.wine}40`,
-                          }}
-                        />
-                      </Flex>
-                    </Table.Cell>
+              <Table.Cell>
+                <Input
+                  type="text"
+                  value={fila.observaciones}
+                  onChange={(e) =>
+                    handleInputChange(
+                      fila.id_inscripcion,
+                      "observaciones",
+                      e.target.value
+                    )
+                  }
+                  placeholder="Opcional"
+                  borderColor={Colors.inputBorder}
+                />
+              </Table.Cell>
 
-                    <Table.Cell py={4} px={6}>
-                      <Flex justify="center">
-                        <Checkbox.Root
-                          checked={fila.aprobado}
-                          onCheckedChange={(details) => {
-                            handleInputChange(
-                              fila.id_inscripcion,
-                              'aprobado',
-                              details.checked as boolean,
-                            );
-                          }}
-                        >
-                          <Checkbox.Control
-                            borderColor={ComponentColors.borderColor}
-                            borderRadius="md"
-                            borderWidth="2px"
-                            _checked={{
-                              bg: ComponentColors.checkboxGreen,
-                              borderColor: ComponentColors.checkboxGreen,
-                              boxShadow: `0 0 0 2px ${ComponentColors.checkboxGreen}40`,
-                            }}
-                          />
-                          <Checkbox.Label
-                            ml={2}
-                            color={ComponentColors.black}
-                            fontWeight="500"
-                            fontSize="sm"
-                          >
-                            {fila.aprobado ? 'Sí' : 'No'}
-                          </Checkbox.Label>
-                        </Checkbox.Root>
-                      </Flex>
-                    </Table.Cell>
-
-                    <Table.Cell py={4} px={6}>
-                      <Input
-                        type="text"
-                        value={fila.observaciones}
-                        onChange={(e) =>
-                          handleInputChange(
-                            fila.id_inscripcion,
-                            'observaciones',
-                            e.target.value,
-                          )
-                        }
-                        placeholder="Opcional"
-                        bg="white"
-                        borderRadius="lg"
-                        color={ComponentColors.black}
-                        borderColor={ComponentColors.borderColor}
-                        borderWidth="2px"
-                        _hover={{ borderColor: ComponentColors.wine }}
-                        _focus={{
-                          borderColor: ComponentColors.wine,
-                          boxShadow: `0 0 0 2px ${ComponentColors.wine}40`,
-                        }}
-                      />
-                    </Table.Cell>
-
-                    <Table.Cell py={4} px={6}>
-                      <Flex justify="center">
-                        <Button
-                          size="sm"
-                          bg={ComponentColors.successGreen}
-                          color="white"
-                          borderRadius="lg"
-                          fontWeight="700"
-                          px={7}
-                          py={5}
-                          _hover={{
-                            bg: ComponentColors.successGreenHover,
-                            transform: 'translateY(-2px)',
-                            boxShadow: '0 6px 12px rgba(0,0,0,0.15)',
-                          }}
-                          _active={{
-                            transform: 'translateY(0)',
-                          }}
-                          transition="all .15s ease"
-                          onClick={() => handleGuardarFila(fila)}
-                        >
-                          Guardar
-                        </Button>
-                      </Flex>
-                    </Table.Cell>
-                  </Table.Row>
-                ))
-              )}
-            </Table.Body>
-          </Table.Root>
-        </Box>
-      </Box>
+              <Table.Cell>
+                <Button
+                  size="sm"
+                  bg={Colors.primaryColor}
+                  color="white"
+                  _hover={{ bg: Colors.hoverColor }}
+                  onClick={() => handleGuardarFila(fila)}
+                  disabled={!registradorId} // Deshabilitar si no hay permisos
+                >
+                  Guardar
+                </Button>
+              </Table.Cell>
+            </Table.Row>
+          ))}
+          {filas.length === 0 && (
+            <Table.Row>
+              <Table.Cell colSpan={5} textAlign="center">
+                No hay estudiantes inscritos en este evento.
+              </Table.Cell>
+            </Table.Row>
+          )}
+        </Table.Body>
+      </Table.Root>
     </Box>
   );
 }

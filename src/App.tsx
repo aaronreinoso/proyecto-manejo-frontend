@@ -8,7 +8,6 @@ import Registro from "./screens/Registro";
 import GestionUsuarios from "./screens/GestionUsuarios";
 import CrearUsuario from "./screens/CrearUsuario";
 
-// 📌 IMPORTS NUEVOS PARA EL MÓDULO DE EVENTOS
 import GestionEventos from "./screens/Eventos/GestionEventos";
 import CrearEvento from "./screens/Eventos/CrearEvento";
 import EventoDetalle from "./screens/Eventos/EventoDetalle";
@@ -17,6 +16,7 @@ import Perfil from "./screens/Perfil";
 import VerEventoPublico from "./screens/Eventos/VerEventoPublico";
 import Nosotros from "./screens/Nosotros";
 import EventosUsuario from "./screens/EventosUsuario";
+import Cursos from "./screens/Cursos";
 
 export default function App() {
   return (
@@ -27,7 +27,8 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
         <Route path="/nosotros" element={<Nosotros />} />
-        <Route path="/evento-publico/:id" element={<VerEventoPublico />} />
+        <Route path="/cursos" element={<Cursos />} />
+        <Route path="/ver-evento/:id" element={<VerEventoPublico />} />
         
         {/* rutas de admin y usuario */}
         <Route
@@ -81,10 +82,15 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* MODIFICACIÓN IMPORTANTE:
+          Permitimos a 'Usuario' entrar aquí para que los Encargados puedan gestionar SUS eventos.
+          La vista EventoDetalle se encargará de mostrar/ocultar el botón "Configurar".
+        */}
         <Route
           path="/Evento/:id"
           element={
-            <ProtectedRoute allowedRoles={["Administrador"]}>
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
               <EventoDetalle />
             </ProtectedRoute>
           }
@@ -93,14 +99,13 @@ export default function App() {
         <Route
           path="/Evento/:id/configurar"
           element={
-            <ProtectedRoute allowedRoles={["Administrador"]}>
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
               <ConfigurarEvento />
             </ProtectedRoute>
           }
         />
-
         
-                <Route
+        <Route
           path="/EventosUsuario"
           element={
             <ProtectedRoute allowedRoles={["Usuario"]}>
@@ -109,13 +114,8 @@ export default function App() {
           }
         />
 
-        {/* ruta de acceso denegado */}
-
-
-
         <Route path="/acceso-denegado" element={<AccesoDenegado />} />
       </Routes>
     </BrowserRouter>
   );
 }
- 

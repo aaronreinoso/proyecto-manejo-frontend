@@ -1,10 +1,9 @@
 import { Box, Button, Field, Input, Heading, Flex, Text, Stack } from "@chakra-ui/react";
-// 1. Importa useEffect y GenericSelect
 import { useState, useEffect } from "react";
 import ClientAxios from "@/config/axios";
 import { useNavigate } from "react-router-dom";
 import NavBar from "@/components/ui/NavBar";
-import GenericSelect from "@/components/ui/select"; // <-- Importado
+import GenericSelect from "@/components/ui/select";
 
 // (Tus colores)
 const UniversityColors = {
@@ -19,7 +18,7 @@ const UniversityColors = {
   borderColor: "#CBD5E0",
 };
 
-// 2. Define las interfaces para los datos que cargarás
+// Interfaces
 interface TipoEvento {
   id_tipo_evento: string;
   nombre_tipo: string;
@@ -28,56 +27,58 @@ interface Usuario {
   id_usuario: string;
   nombres: string;
   apellidos: string;
-  rol: { nombre_rol: string }; // Necesario para el filtro
+  rol: { nombre_rol: string };
 }
 
-
+// 🔹 Opciones estáticas para Modalidad
+const opcionesModalidad = [
+  { label: "Presencial", value: "PRESENCIAL" },
+  { label: "Virtual", value: "VIRTUAL" },
+  { label: "Híbrido", value: "HIBRIDO" },
+];
 
 export default function CrearEvento() {
   const navigate = useNavigate();
 
-  // 4. Estados para los IDs seleccionados
+  // Estados del formulario
   const [nombre_evento, setNombre] = useState("");
-  const [id_tipo_evento, setIdTipoEvento] = useState(""); // <-- ID de la BD
-  const [id_encargado, setIdEncargado] = useState(""); // <-- NUEVO
+  const [id_tipo_evento, setIdTipoEvento] = useState("");
+  const [id_encargado, setIdEncargado] = useState("");
+  const [modalidad, setModalidad] = useState(""); // 🔹 Nuevo estado para modalidad
   
-  const [loading, setLoading] = useState(false); // Loading para el botón crear
-  const [loadingDropdowns, setLoadingDropdowns] = useState(true); // Loading para los selects
+  const [loading, setLoading] = useState(false);
+  const [loadingDropdowns, setLoadingDropdowns] = useState(true);
 
-  // 5. Estados para las listas de los dropdowns
+  // Listas para dropdowns
   const [tiposList, setTiposList] = useState<TipoEvento[]>([]);
-  const [encargadosList, setEncargadosList] = useState<Usuario[]>([]); // <-- Lista de encargados
+  const [encargadosList, setEncargadosList] = useState<Usuario[]>([]);
 
-  // 6. useEffect para cargar datos de los selects
+  // Carga de datos iniciales
   useEffect(() => {
     const loadDropdownData = async () => {
       try {
         setLoadingDropdowns(true);
         const [resTipos, resUsuarios] = await Promise.all([
-          ClientAxios.get("/tipo-evento"), // Endpoint de tu backend
-          ClientAxios.get("/usuario")      // Endpoint de tu backend
+          ClientAxios.get("/tipo-evento"),
+          ClientAxios.get("/usuario")
         ]);
 
         const tipos: TipoEvento[] = resTipos.data;
         const usuarios: Usuario[] = resUsuarios.data;
 
-        // --- TU NUEVO FILTRO ---
         // Filtra usuarios que NO sean 'Administrador'
         const encargados = usuarios.filter(
           u => u.rol.nombre_rol !== 'Administrador'
         );
-        // --- FIN DEL FILTRO ---
 
         setTiposList(tipos);
-        setEncargadosList(encargados); // Setea la lista ya filtrada
+        setEncargadosList(encargados);
 
-        // Establece valores por defecto para los selects
-        if (tipos.length > 0) {
-          setIdTipoEvento(tipos[0].id_tipo_evento);
-        }
-        if (encargados.length > 0) {
-          setIdEncargado(encargados[0].id_usuario);
-        }
+        // Valores por defecto
+        if (tipos.length > 0) setIdTipoEvento(tipos[0].id_tipo_evento);
+        if (encargados.length > 0) setIdEncargado(encargados[0].id_usuario);
+        // Valor por defecto para modalidad (opcional)
+        setModalidad("PRESENCIAL");
 
       } catch (error) {
         console.error("Error al cargar datos para el formulario:", error);
@@ -87,22 +88,23 @@ export default function CrearEvento() {
     };
 
     loadDropdownData();
-  }, []); // El array vacío [] asegura que solo se ejecute una vez
+  }, []);
 
   const handleCrear = async () => {
-    // 7. Valida todos los campos
-    if (!nombre_evento.trim() || !id_tipo_evento || !id_encargado) {
-        console.error("Faltan datos obligatorios: nombre, tipo o encargado.");
+    // 🔹 Validación incluyendo modalidad
+    if (!nombre_evento.trim() || !id_tipo_evento || !id_encargado || !modalidad) {
+        console.error("Faltan datos obligatorios.");
         return;
     }
 
     try {
       setLoading(true);
-      // 8. Envía el DTO completo que tu servicio 'create' espera
+      
       const { data } = await ClientAxios.post("/eventos", {
         nombre_evento,
-        id_tipo_evento, // <-- Envía el ID
-        id_encargado,   // <-- Envía el ID
+        id_tipo_evento,
+        id_encargado,
+        modalidad, // 🔹 Se envía la modalidad seleccionada
       });
       
       navigate(`/Evento/${data.id_evento}`);
@@ -119,7 +121,7 @@ export default function CrearEvento() {
 
       <Box py={8} px={4}>
         <Box maxW="700px" mx="auto">
-          {/* Header del formulario */}
+          {/* Header */}
           <Box mb={8}>
             <Heading size="xl" color={UniversityColors.black} mb={2}>
               Crear Nuevo Evento
@@ -164,7 +166,7 @@ export default function CrearEvento() {
                 />
               </Field.Root>
 
-              {/* --- 9. CAMPO TIPO EVENTO CON GENERICSELECT --- */}
+              {/* Campo Tipo Evento */}
               <Field.Root>
                 <Field.Label fontWeight="600" color={UniversityColors.black} mb={2}>
                   Tipo de Evento
@@ -182,9 +184,21 @@ export default function CrearEvento() {
                 />
               </Field.Root>
 
-             
+              {/* 🔹 Campo Modalidad (NUEVO) */}
+              <Field.Root>
+                <Field.Label fontWeight="600" color={UniversityColors.black} mb={2}>
+                  Modalidad
+                </Field.Label>
+                <GenericSelect
+                  items={opcionesModalidad}
+                  value={modalidad}
+                  onChange={(value) => setModalidad(value)}
+                  placeholder="Selecciona modalidad"
+                  size="lg"
+                />
+              </Field.Root>
 
-              {/* --- 11. CAMPO ENCARGADO CON GENERICSELECT --- */}
+              {/* Campo Encargado */}
               <Field.Root>
                 <Field.Label fontWeight="600" color={UniversityColors.black} mb={2}>
                   Encargado del Evento
@@ -206,7 +220,7 @@ export default function CrearEvento() {
               <Flex gap={3} mt={4}>
                 <Button 
                   variant="outline"
-                  onClick={() => navigate("/GestionEventos")} // Asumo que esta es la ruta
+                  onClick={() => navigate("/GestionEventos")}
                   size="lg"
                   flex={1}
                   borderColor={UniversityColors.borderColor}
@@ -223,7 +237,7 @@ export default function CrearEvento() {
                   bg={UniversityColors.wine}
                   color={UniversityColors.white}
                   onClick={handleCrear}
-                  loading={loading || loadingDropdowns} // Deshabilitado si está creando O cargando
+                  loading={loading || loadingDropdowns}
                   loadingText="Creando..."
                   size="lg"
                   flex={1}
@@ -234,7 +248,7 @@ export default function CrearEvento() {
                   }}
                   transition="all 0.2s"
                   fontWeight="600"
-                  disabled={!nombre_evento.trim() || !id_tipo_evento || !id_encargado || loading || loadingDropdowns}
+                  disabled={!nombre_evento.trim() || !id_tipo_evento || !id_encargado || !modalidad || loading || loadingDropdowns}
                 >
                   Crear Evento
                 </Button>

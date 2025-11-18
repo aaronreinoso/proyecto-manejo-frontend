@@ -33,6 +33,9 @@ const formatDateForInput = (dateString: any) => {
 export default function EventoDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
+  
+  // Obtener el rol del usuario para controlar la vista
+  const roleName = localStorage.getItem("roleName");
 
   const [evento, setEvento] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -354,13 +357,14 @@ export default function EventoDetalle() {
                       ...evento,
                       cupo_maximo: e.target.value,
                     })
-                  }                />
+                  }
+                />
               </Field.Root>
             </GridItem>
           </SimpleGrid>
 
           {/* ============================
-              BOTONES ORIGINALES
+              BOTONES DE ACCIÓN
           ============================ */}
           <Flex justify="space-between" mt={8} wrap="wrap" gap={4}>
             <Button
@@ -375,16 +379,23 @@ export default function EventoDetalle() {
               Guardar cambios
             </Button>
 
-            <Button
-              bg="#0066FF"
-              color="white"
-              _hover={{ bg: "#0052d6" }}
-              onClick={handleConfigurar}
-              size="lg"
-              flexGrow={1}
-            >
-              Configurar (Requisitos, Staff, etc.)
-            </Button>
+            {/* LOGICA DE VISIBILIDAD: 
+               Solo mostramos el botón "Configurar" si el usuario NO es administrador 
+               (es decir, es un usuario normal/encargado) o si se desea permitir explícitamente.
+               Según requerimiento: "si se ingresa como administrador... solo llegue hasta la pantalla de evento detalle".
+            */}
+            {roleName !== "Administrador" && (
+              <Button
+                bg="#0066FF"
+                color="white"
+                _hover={{ bg: "#0052d6" }}
+                onClick={handleConfigurar}
+                size="lg"
+                flexGrow={1}
+              >
+                Configurar (Requisitos, Staff, etc.)
+              </Button>
+            )}
           </Flex>
         </Box>
       </Flex>

@@ -1,13 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
-  Box, Button, Text, VStack, HStack, Heading, Icon
+  Box, Button, Text, VStack, HStack, Heading, Icon, Spinner
 } from "@chakra-ui/react";
 import { FaCheckCircle, FaPaypal, FaCreditCard } from "react-icons/fa";
 import ClientAxios from "@/config/axios";
 import { toaster } from "@/components/ui/toaster";
 import { Colors } from "@/theme/Colors";
-
-// Si usas tu GenericDialog wrapper:
 import GenericDialog from "@/components/ui/dialog";
 
 interface Evento {
@@ -15,6 +13,11 @@ interface Evento {
   nombre_evento: string;
   es_gratuito: boolean;
   costo: number;
+}
+
+interface FormaPago {
+  id_forma_pago: string;
+  nombre_forma_pago: string;
 }
 
 interface Props {
@@ -28,21 +31,28 @@ interface Props {
 export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess }: Props) => {
   const [step, setStep] = useState<"INFO" | "PAGO" | "EXITO">("INFO");
   const [loading, setLoading] = useState(false);
+  const [formasPago, setFormasPago] = useState<FormaPago[]>([]);
 
-  // ID hardcodeado de la forma de pago (en producción esto viene de un select o configuración)
-  // Asegúrate que este UUID exista en tu tabla 'forma_pago'
-  const MOCK_FORMA_PAGO_ID = "uuid-valido-de-tu-base-datos"; 
+  // Cargar formas de pago al abrir el modal
+  useEffect(() => {
+    if (isOpen) {
+        ClientAxios.get("/forma-pago")
+            .then(res => {
+                console.log("Formas de pago cargadas:", res.data); // DEPURA AQUÍ
+                setFormasPago(res.data);
+            })
+            .catch(err => console.error("Error cargando formas de pago", err));
+    }
+  }, [isOpen]);
 
   const handleInscribirse = async () => {
     setLoading(true);
     try {
-      // Llamada al nuevo endpoint
       const resInscripcion = await ClientAxios.post("/inscripcion/nueva", {
         id_usuario: usuarioId,
         id_evento: evento.id_evento,
-        // Estos campos pueden ser calculados en backend, pero los enviamos por compatibilidad con DTO
         fecha_inscripcion: new Date().toISOString(),
-        estado_inscripcion: "PENDIENTE", // El backend decidirá si es INSCRITO o PENDIENTE_PAGO
+        estado_inscripcion: "PENDIENTE", 
       });
 
       const data = resInscripcion.data;
@@ -50,41 +60,51 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
       if (evento.es_gratuito || data.estado_inscripcion === 'INSCRITO') {
         setStep("EXITO");
       } else {
-        // Guardar ID temporal para pagar
         localStorage.setItem("temp_inscripcion_id", data.id_inscripcion);
         setStep("PAGO");
       }
     } catch (error: any) {
         console.error(error);
-        toaster.create({ 
-            title: "Error", 
-            description: error.response?.data?.message || "No se pudo inscribir", 
-            type: "error" 
-        });
+        if (error.response?.data?.message?.includes("Ya estás inscrito")) {
+             toaster.create({ title: "Aviso", description: "Ya te encuentras inscrito en este evento.", type: "info" });
+             onClose();
+        } else {
+             toaster.create({ title: "Error", description: error.response?.data?.message || "No se pudo inscribir", type: "error" });
+        }
     } finally {
       setLoading(false);
     }
   };
 
   const handleSimularPago = async () => {
+    if (formasPago.length === 0) {
+        toaster.create({ title: "Error", description: "No hay formas de pago configuradas.", type: "error" });
+        return;
+    }
+
     setLoading(true);
     const inscripcionId = localStorage.getItem("temp_inscripcion_id");
+    // Seleccionamos el primer ID disponible y eliminamos posibles espacios en blanco
+    const formaPagoId = formasPago[0].id_forma_pago.trim(); 
     
+    console.log("Enviando pago con:", { inscripcionId, formaPagoId }); // DEPURA AQUÍ
+
     try {
       await ClientAxios.post("/pago/simular", {
         id_inscripcion: inscripcionId,
-        id_forma_pago: MOCK_FORMA_PAGO_ID,
+        id_forma_pago: formaPagoId, // ID limpio
         monto: Number(evento.costo),
         fecha_pago: new Date().toISOString(),
         estado_pago: "APROBADO",
-        numero_comprobante: `PAYPAL-${Math.floor(Math.random() * 100000)}`
+        numero_comprobante: `SIM-${Date.now()}`
       });
       
       setStep("EXITO");
     } catch (error: any) {
+        const mensaje = error.response?.data?.message || "Error procesando pago";
         toaster.create({ 
             title: "Error en el pago", 
-            description: error.response?.data?.message || "Error procesando pago", 
+            description: Array.isArray(mensaje) ? mensaje.join(', ') : mensaje, 
             type: "error" 
         });
     } finally {
@@ -122,21 +142,25 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
     if (step === "PAGO") {
       return (
         <VStack gap={6} py={4}>
-           <Heading size="md" color="blue.600">Pasarela de Pago Segura</Heading>
-           <Text fontSize="sm" color="gray.500">Simulación de ambiente PayPal / Stripe</Text>
+           <Heading size="md" color="blue.600">Pasarela de Pago</Heading>
+           <Text fontSize="sm" color="gray.500">Selecciona un método de pago:</Text>
            
-           <HStack gap={4} w="full" justify="center">
-             <Button variant="outline" h="auto" py={4} flexDirection="column" gap={2} onClick={handleSimularPago} disabled={loading}>
-                <Icon as={FaPaypal} boxSize="2em" color="#003087" />
-                <Text fontSize="xs">PayPal</Text>
-             </Button>
-             <Button variant="outline" h="auto" py={4} flexDirection="column" gap={2} onClick={handleSimularPago} disabled={loading}>
-                <Icon as={FaCreditCard} boxSize="2em" color="gray.600" />
-                <Text fontSize="xs">Tarjeta</Text>
-             </Button>
-           </HStack>
+           {formasPago.length === 0 ? (
+             <Text color="red.500">Error: No hay formas de pago disponibles.</Text>
+           ) : (
+             <HStack gap={4} w="full" justify="center">
+               <Button variant="outline" h="auto" py={4} flexDirection="column" gap={2} onClick={handleSimularPago} disabled={loading} w="100px">
+                  <Icon as={FaPaypal} boxSize="2em" color="#003087" />
+                  <Text fontSize="xs">Pagar</Text>
+               </Button>
+               <Button variant="outline" h="auto" py={4} flexDirection="column" gap={2} onClick={handleSimularPago} disabled={loading} w="100px">
+                  <Icon as={FaCreditCard} boxSize="2em" color="gray.600" />
+                  <Text fontSize="xs">Tarjeta</Text>
+               </Button>
+             </HStack>
+           )}
 
-           {loading && <Text fontSize="sm" fontStyle="italic">Procesando transacción...</Text>}
+           {loading && <Spinner size="sm" />}
         </VStack>
       );
     }
@@ -147,23 +171,16 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
                 <Icon as={FaCheckCircle} color="green.500" boxSize="3em" />
                 <Heading size="md">¡Inscripción Exitosa!</Heading>
                 <Text textAlign="center" color="gray.600">
-                    Ya eres parte del evento. Puedes ver los detalles en tu panel.
+                    Ya eres parte del evento.
                 </Text>
-                <Button bg={Colors.primaryColor} color="white" onClick={() => { onClose(); onSuccess(); }}>
-                    Finalizar
-                </Button>
+                <Button bg={Colors.primaryColor} color="white" onClick={() => { onClose(); onSuccess(); }}>Finalizar</Button>
             </VStack>
         )
     }
   };
 
   return (
-    <GenericDialog
-      isOpen={isOpen}
-      onClose={onClose}
-      title={step === "PAGO" ? "Realizar Pago" : "Inscripción"}
-      size="md"
-    >
+    <GenericDialog isOpen={isOpen} onClose={onClose} title={step === "PAGO" ? "Realizar Pago" : "Inscripción"} size="md">
       {renderContent()}
     </GenericDialog>
   );
