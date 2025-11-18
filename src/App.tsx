@@ -15,6 +15,7 @@ import EventoDetalle from "./screens/Eventos/EventoDetalle";
 import ConfigurarEvento from "./screens/Eventos/ConfigurarEvento";
 import Perfil from "./screens/Perfil";
 
+
 import  Cursos from "./screens/Cursos";
 import Nosotros from "./screens/Nosotros";
 
@@ -28,6 +29,8 @@ export default function App() {
         <Route path="/registro" element={<Registro />} />
         <Route path="/cursos" element={<Cursos />} />
         <Route path="/nosotros" element={<Nosotros />} />
+         
+        
 
         {/* rutas de admin y usuario */}
         <Route
@@ -98,6 +101,12 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+       
+
+        {/* ruta de acceso denegado */}
+
+
 
         <Route path="/acceso-denegado" element={<AccesoDenegado />} />
       </Routes>
