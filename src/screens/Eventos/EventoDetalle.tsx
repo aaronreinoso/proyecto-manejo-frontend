@@ -76,6 +76,7 @@ export default function EventoDetalle() {
 
       const payload = {
         ...evento,
+        estado: "Abierto",
         nota_aprobacion: evento.requiere_nota ? Number(evento.nota_aprobacion) : null,
         asistencia_minima_pct: evento.requiere_asistencia
           ? Number(evento.asistencia_minima_pct)

@@ -28,11 +28,10 @@ import { useEffect, useState, useRef } from "react";
 const PRIMARY_UTA_RED = "#800000";
 const ACCENT_UTA_RED = "#cc0000";
 const DARK_TEXT_UTA = "#555555";
-//const UTA_DARK_BLUE = "#0C2B5B"; // Color azul marino para el fondo del portal
 
-// 🖼️ Configuración de la imagen de fondo (Asegúrate de que esta ruta exista)
+// 🖼️ Configuración de la imagen de fondo
 const BACKGROUND_IMAGE_URL = '/src/img/FISEI.jpg';
-const OVERLAY_GRADIENT = "linear-gradient(to bottom, rgba(77, 8, 8, 0.8), rgba(52, 6, 6, 0.95))"; // Degradado azul oscuro
+const OVERLAY_GRADIENT = "linear-gradient(to bottom, rgba(77, 8, 8, 0.8), rgba(52, 6, 6, 0.95))";
 
 interface Evento {
     id_evento: string;
@@ -84,12 +83,12 @@ export default function Landing() {
     const separatorBorder = useColorModeValue('gray.200', 'gray.700');
     const [eventosCargados, setEventosCargados] = useState<Evento[]>([]);
     const [loading, setLoading] = useState(true);
-const cursosRef = useRef<HTMLDivElement>(null);
+    const cursosRef = useRef<HTMLDivElement>(null);
 
-const handleScrollToCursos = () => {
+    const handleScrollToCursos = () => {
         cursosRef.current?.scrollIntoView({ behavior: 'smooth' });
     };
-    
+
     useEffect(() => {
         const fetchEventos = async () => {
             try {
@@ -238,6 +237,7 @@ const handleScrollToCursos = () => {
                             eventosCargados.map(evento => (
                                 <EventCard
                                     key={evento.id_evento}
+                                    id={evento.id_evento} // 👈 AGREGADO: Indispensable para que funcione el onClick
                                     nombre={evento.nombre_evento}
                                     imagenUrl={evento.imagen_url}
                                     duracion={evento.numero_horas}
@@ -255,7 +255,6 @@ const handleScrollToCursos = () => {
             </Box>
 
             <Footer />
-
         </Box>
     );
 }

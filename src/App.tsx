@@ -8,6 +8,7 @@ import Registro from "./screens/Registro";
 import GestionUsuarios from "./screens/GestionUsuarios";
 import CrearUsuario from "./screens/CrearUsuario";
 
+// 📌 IMPORTS NUEVOS PARA EL MÓDULO DE EVENTOS
 import GestionEventos from "./screens/Eventos/GestionEventos";
 import CrearEvento from "./screens/Eventos/CrearEvento";
 import EventoDetalle from "./screens/Eventos/EventoDetalle";
@@ -16,7 +17,7 @@ import Perfil from "./screens/Perfil";
 import VerEventoPublico from "./screens/Eventos/VerEventoPublico";
 import Nosotros from "./screens/Nosotros";
 import EventosUsuario from "./screens/EventosUsuario";
-import Cursos from "./screens/Cursos";
+import AulaVirtual from "./screens/Aulavirtual/Aulavirtual";
 
 export default function App() {
   return (
@@ -27,9 +28,19 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
         <Route path="/nosotros" element={<Nosotros />} />
-        <Route path="/cursos" element={<Cursos />} />
         <Route path="/ver-evento/:id" element={<VerEventoPublico />} />
-        
+
+        <Route
+          path="/AulaVirtual/:idEvento/:idInscripcion?"
+          element={
+            <ProtectedRoute
+              allowedRoles={["Administrador", "Usuario", "Docente"]}
+            >
+              <AulaVirtual />
+            </ProtectedRoute>
+          }
+        />
+
         {/* rutas de admin y usuario */}
         <Route
           path="/home"
@@ -82,15 +93,10 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
-        {/* MODIFICACIÓN IMPORTANTE:
-          Permitimos a 'Usuario' entrar aquí para que los Encargados puedan gestionar SUS eventos.
-          La vista EventoDetalle se encargará de mostrar/ocultar el botón "Configurar".
-        */}
         <Route
           path="/Evento/:id"
           element={
-            <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
+            <ProtectedRoute allowedRoles={["Administrador"]}>
               <EventoDetalle />
             </ProtectedRoute>
           }
@@ -99,20 +105,22 @@ export default function App() {
         <Route
           path="/Evento/:id/configurar"
           element={
-            <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
+            <ProtectedRoute allowedRoles={["Administrador"]}>
               <ConfigurarEvento />
             </ProtectedRoute>
           }
         />
-        
+
         <Route
           path="/EventosUsuario"
           element={
             <ProtectedRoute allowedRoles={["Usuario"]}>
-              <EventosUsuario/>
+              <EventosUsuario />
             </ProtectedRoute>
           }
         />
+
+        {/* ruta de acceso denegado */}
 
         <Route path="/acceso-denegado" element={<AccesoDenegado />} />
       </Routes>
