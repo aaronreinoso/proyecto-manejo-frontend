@@ -4,6 +4,7 @@ import {
   Grid,
   GridItem,
   Heading,
+  Image,
   Field,
   Input,
   Textarea,
@@ -17,12 +18,14 @@ import {
   Spinner,
   Center,
   Tag,
+  VStack
 } from "@chakra-ui/react";
-
+import ImageUploaderEvento from "@/components/ui/imageUploaderEvento";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import NavBar from "@/components/ui/NavBar";
 import ClientAxios from "@/config/axios";
+import { Colors } from "@/theme/Colors";
 
 // =========================================================
 // TYPES
@@ -61,6 +64,12 @@ type RequisitoEvento = {
   nombre: string;
 };
 
+// Usuario type added to fix "Cannot find name 'Usuario'" error
+type Usuario = {
+  id_usuario: number;
+  archivo_foto_perfil?: string | null;
+};
+
 type EventoForm = {
   nombre_evento: string;
   descripcion: string;
@@ -90,7 +99,7 @@ type EventoForm = {
 
 export default function EditarEvento() {
   const { id } = useParams<{ id: string }>();
-
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [evento, setEvento] = useState<EventoForm | null>(null);
 
   const [facultades, setFacultades] = useState<Facultad[]>([]);
@@ -228,14 +237,14 @@ export default function EditarEvento() {
 
   const handleChange =
     (field: keyof EventoForm) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      if (!evento) return;
-      const value = e.target.type === "checkbox"
-        ? (e.target as HTMLInputElement).checked
-        : e.target.value;
+      (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (!evento) return;
+        const value = e.target.type === "checkbox"
+          ? (e.target as HTMLInputElement).checked
+          : e.target.value;
 
-      setEvento({ ...evento, [field]: value });
-    };
+        setEvento({ ...evento, [field]: value });
+      };
 
   const handleChangeFacultad = async (
     e: React.ChangeEvent<HTMLSelectElement>
@@ -463,12 +472,31 @@ export default function EditarEvento() {
             borderRadius="2xl"
             border="1px dashed #ccc"
             display="flex"
+            flexDirection="column"
             alignItems="center"
             justifyContent="center"
             color="gray.600"
+            p={4}
           >
-            Imagen del evento (ejemplo)
+           
+
+            <Image
+              borderRadius="lg"
+              boxSize="180px"
+              objectFit="cover"
+              src={evento.imagen_url || "https://via.placeholder.com/180?text=Sin+Imagen"}
+              alt="Imagen evento"
+              mb={3}
+            />
+
+            <ImageUploaderEvento
+              eventoId={id!}
+              onUpload={(url) => setEvento(prev => prev ? { ...prev, imagen_url: url } : prev)}
+            />
           </Box>
+
+
+
 
           {/* Datos principales */}
           <Box
@@ -806,40 +834,40 @@ export default function EditarEvento() {
           </Heading>
 
           <HStack mb={4}>
-  {/* Requiere nota */}
-  <Checkbox.Root
-    checked={!!evento.requiere_nota}
-    onCheckedChange={(next) => {
-      const value =
-        typeof next === "boolean" ? next : (next as any)?.checked ?? false;
-      setEvento((prev) =>
-        prev ? { ...prev, requiere_nota: value } : prev
-      );
-    }}
-    colorPalette="blue"
-  >
-    <Checkbox.HiddenInput />
-    <Checkbox.Control />
-    <Checkbox.Label>Requiere nota</Checkbox.Label>
-  </Checkbox.Root>
+            {/* Requiere nota */}
+            <Checkbox.Root
+              checked={!!evento.requiere_nota}
+              onCheckedChange={(next) => {
+                const value =
+                  typeof next === "boolean" ? next : (next as any)?.checked ?? false;
+                setEvento((prev) =>
+                  prev ? { ...prev, requiere_nota: value } : prev
+                );
+              }}
+              colorPalette="blue"
+            >
+              <Checkbox.HiddenInput />
+              <Checkbox.Control />
+              <Checkbox.Label>Requiere nota</Checkbox.Label>
+            </Checkbox.Root>
 
-  {/* Requiere asistencia */}
-  <Checkbox.Root
-    checked={!!evento.requiere_asistencia}
-    onCheckedChange={(next) => {
-      const value =
-        typeof next === "boolean" ? next : (next as any)?.checked ?? false;
-      setEvento((prev) =>
-        prev ? { ...prev, requiere_asistencia: value } : prev
-      );
-    }}
-    colorPalette="blue"
-  >
-    <Checkbox.HiddenInput />
-    <Checkbox.Control />
-    <Checkbox.Label>Requiere asistencia</Checkbox.Label>
-  </Checkbox.Root>
-</HStack>
+            {/* Requiere asistencia */}
+            <Checkbox.Root
+              checked={!!evento.requiere_asistencia}
+              onCheckedChange={(next) => {
+                const value =
+                  typeof next === "boolean" ? next : (next as any)?.checked ?? false;
+                setEvento((prev) =>
+                  prev ? { ...prev, requiere_asistencia: value } : prev
+                );
+              }}
+              colorPalette="blue"
+            >
+              <Checkbox.HiddenInput />
+              <Checkbox.Control />
+              <Checkbox.Label>Requiere asistencia</Checkbox.Label>
+            </Checkbox.Root>
+          </HStack>
 
 
           {evento.requiere_nota && (
