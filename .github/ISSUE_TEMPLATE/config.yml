@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Discusiones de la Comunidad
+    url: https://github.com/aaronreinoso/proyecto-manejo-frontend/discussions
+    about: Para preguntas generales, usa las discusiones en lugar de issues
+  - name: 📚 Documentación
+    url: https://github.com/aaronreinoso/proyecto-manejo-frontend/blob/main/README.md
+    about: Revisa la documentación antes de crear un issue
+  - name: 🔗 Backend del Proyecto
+    url: https://github.com/aaronreinoso/proyecto-manejo-backend
+    about: Para issues relacionados con el backend
