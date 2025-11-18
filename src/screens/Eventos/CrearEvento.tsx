@@ -31,12 +31,7 @@ interface Usuario {
   rol: { nombre_rol: string }; // Necesario para el filtro
 }
 
-// 3. Define las opciones estáticas para Modalidad
-const opcionesModalidad = [
-  { label: "Presencial", value: "PRESENCIAL" },
-  { label: "Virtual", value: "VIRTUAL" },
-  { label: "Híbrido", value: "HIBRIDO" },
-];
+
 
 export default function CrearEvento() {
   const navigate = useNavigate();
@@ -189,19 +184,7 @@ export default function CrearEvento() {
                 />
               </Field.Root>
 
-              {/* --- 10. CAMPO MODALIDAD CON GENERICSELECT --- */}
-              <Field.Root>
-                <Field.Label fontWeight="600" color={UniversityColors.black} mb={2}>
-                  Modalidad
-                </Field.Label>
-                <GenericSelect
-                  items={opcionesModalidad}
-                  value={modalidad}
-                  onChange={(value) => setModalidad(value)}
-                  placeholder="Selecciona una modalidad"
-                  size="lg"
-                />
-              </Field.Root>
+           
 
               {/* --- 11. CAMPO ENCARGADO CON GENERICSELECT --- */}
               <Field.Root>
