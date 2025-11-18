@@ -43,8 +43,8 @@ const NavBarUser = () => {
       label: "Inicio"
     },
     { 
-      path: "/EventosUsuario", 
-      label: "Eventos"
+      path: "/EventosUsuario",  
+      label: "Mis Eventos"
     },
     { 
       path: "/Sugerencias", 
