@@ -7,14 +7,17 @@ import ProtectedRoute from "./components/ProtrctedRoute";
 import Registro from "./screens/Registro";
 import GestionUsuarios from "./screens/GestionUsuarios";
 import CrearUsuario from "./screens/CrearUsuario";
+
+// 📌 IMPORTS NUEVOS PARA EL MÓDULO DE EVENTOS
 import GestionEventos from "./screens/Eventos/GestionEventos";
 import CrearEvento from "./screens/Eventos/CrearEvento";
 import EventoDetalle from "./screens/Eventos/EventoDetalle";
 import ConfigurarEvento from "./screens/Eventos/ConfigurarEvento";
 import Perfil from "./screens/Perfil";
 import VerEventoPublico from "./screens/Eventos/VerEventoPublico";
+
+import  Cursos from "./screens/Cursos";
 import Nosotros from "./screens/Nosotros";
-import EventosUsuario from "./screens/EventosUsuario";
 
 export default function App() {
   return (
@@ -24,6 +27,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
+        <Route path="/cursos" element={<Cursos />} />
         <Route path="/nosotros" element={<Nosotros />} />
         <Route path="/evento-publico/:id" element={<VerEventoPublico />} />
         
@@ -89,15 +93,6 @@ export default function App() {
         />
 
         <Route
-          path="/EventosUsuario"
-          element={
-            <ProtectedRoute allowedRoles={["Usuario"]}>
-              <EventosUsuario/>
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
           path="/Evento/:id/configurar"
           element={
             <ProtectedRoute allowedRoles={["Administrador"]}>
@@ -105,6 +100,12 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+       
+
+        {/* ruta de acceso denegado */}
+
+
 
         <Route path="/acceso-denegado" element={<AccesoDenegado />} />
       </Routes>

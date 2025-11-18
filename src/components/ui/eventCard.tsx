@@ -3,101 +3,58 @@ import {
   Image,
   Badge,
   Text,
-  VStack,
+  Stack,
   Heading,
-  AspectRatio,
-  Icon,
+  Button,
 } from '@chakra-ui/react';
-import { FaImage } from 'react-icons/fa'; // Icono para el placeholder
 
-// --- Colores fijos (sin useColorModeValue) ---
-// Basados en los colores de tu Landing.tsx
-const CARD_BG = "#FFFFFF";
-const BORDER_COLOR = "#E2E8F0"; // gray.200
-const PLACEHOLDER_BG = "#F8F9FA"; // gray.50
-const TEXT_COLOR = "#555555"; // DARK_TEXT_UTA
-const TEXT_COLOR_LIGHT = "#64748B"; // gray.500
-
-// --- Props actualizadas para coincidir con el wireframe ---
 interface EventCardProps {
-  nombre: string;
-  imagenUrl?: string;
-  duracion?: number; // en horas
-  estado?: string;
-  onClick?: () => void;
+  title: string;
+  date: string;
+  imageUrl: string;
 }
 
-const EventCard = ({ nombre, imagenUrl, duracion, estado, onClick }: EventCardProps) => {
-
-  // Lógica de color para el badge de estado
-  const getBadgeColor = (estado?: string) => {
-    if (estado === 'Abierto' || estado === 'En_Curso') return 'green';
-    if (estado === 'Borrador') return 'yellow';
-    return 'gray';
-  };
-
+const EventCard = ({ title, date, imageUrl }: EventCardProps) => {
   return (
     <Box
-      minW="240px" // Ancho mínimo para la tarjeta
-      maxW="280px"
-      bg={CARD_BG}
+      maxW="sm"
       borderWidth="1px"
-      borderColor={BORDER_COLOR}
       borderRadius="lg"
       overflow="hidden"
-      boxShadow="sm"
-      transition="all 0.2s"
-      _hover={{ boxShadow: 'md', transform: 'translateY(-2px)' }}
-      onClick={onClick}
-      cursor={onClick ? 'pointer' : 'default'}
+      boxShadow="lg"
     >
-      {/* Contenedor de la Imagen (como en el wireframe) */}
-      <AspectRatio ratio={16 / 9}>
-        {imagenUrl ? (
-          <Image src={imagenUrl} alt={`Imagen de ${nombre}`} objectFit="cover" />
-        ) : (
-          // Placeholder si no hay imagen
-          <VStack bg={PLACEHOLDER_BG} justify="center">
-            <Icon as={FaImage} boxSize="30px" color="gray.400" />
-          </VStack>
-        )}
-      </AspectRatio>
+      <Image src={imageUrl} alt={`Imagen de ${title}`} />
+      <Box p="6">
+        <Box d="flex" alignItems="baseline">
+          <Badge borderRadius="full" px="2" colorScheme="teal">
+            Nuevo
+          </Badge>
+          <Text
+            color="gray.500"
+            fontWeight="semibold"
+            letterSpacing="wide"
+            fontSize="xs"
+            textTransform="uppercase"
+            ml="2"
+          >
+            {date}
+          </Text>
+        </Box>
 
-      {/* Contenido de la Tarjeta */}
-      <Box p={4}>
         <Heading
+          mt="1"
+          fontWeight="semibold"
           as="h4"
-          size="sm"
-          fontWeight="600"
           lineHeight="tight"
-          truncate // Corta el texto si es muy largo
-          mb={2}
-          color={TEXT_COLOR}
         >
-          {nombre}
+          {title}
         </Heading>
 
-        {/* Renderizado condicional para duración y estado */}
-        {(duracion !== undefined && duracion > 0) || estado ? (
-          <VStack align="flex-start" mt={2} padding={1}>
-            {duracion !== undefined && duracion > 0 && (
-              <Text fontSize="xs" color={TEXT_COLOR_LIGHT}>
-                Duración: <strong>{duracion}h</strong>
-              </Text>
-            )}
-            {estado && (
-              <Badge 
-                variant="subtle" 
-                colorScheme={getBadgeColor(estado)}
-                fontSize="0.65rem"
-                textTransform="capitalize"
-              >
-                {/* Muestra el estado en minúsculas */}
-                {estado.toLowerCase().replace('_', ' ')}
-              </Badge>
-            )}
-          </VStack>
-        ) : null}
+        <Stack direction="row" mt={4}>
+          <Button colorScheme="teal" variant="solid" size="sm">
+            Ver detalles
+          </Button>
+        </Stack>
       </Box>
     </Box>
   );
