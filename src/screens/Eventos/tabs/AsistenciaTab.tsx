@@ -6,27 +6,14 @@ import {
   Text,
   Spinner,
   Center,
-  Heading,
-  Flex,
-} from '@chakra-ui/react';
-import { useEffect, useState, useCallback } from 'react';
-import ClientAxios from '@/config/axios';
-import { toaster } from '@/components/ui/toaster';
-
-// Colores fijos para este componente
-const ComponentColors = {
-  wine: "#7A061F",
-  darkWine: "#5A0418",
-  white: "#FFFFFF",
-  black: "#1A1A1A",
-  lightGray: "#F5F7FA",
-  mediumGray: "#E0E5EB",
-  textSecondary: "#6B7280",
-  borderColor: "#D1D5DB",
-  successGreen: "#059669",
-  successGreenHover: "#047857",
-  tableHeader: "#F0EFF4"
-};
+  Checkbox,
+  HStack,
+  Badge,
+} from "@chakra-ui/react";
+import { useEffect, useState } from "react";
+import ClientAxios from "@/config/axios";
+import { Colors } from "@/theme/Colors";
+import { toaster } from "@/components/ui/toaster";
 
 // --- Definición de Interfaces ---
 
@@ -47,7 +34,15 @@ interface Asistencia {
     id_inscripcion: string;
   };
   registrado_por: {
-    id_evento_personal: number;
+    id_evento_personal: string;
+  };
+}
+
+// Para buscar al profesor en el staff y obtener su ID válido
+interface Personal {
+  id_evento_personal: string; // UUID
+  usuario: {
+    id_usuario: string;
   };
 }
 
@@ -55,292 +50,296 @@ interface FilaAsistencia {
   id_inscripcion: string;
   nombre_completo: string;
   id_asistencia: number | null;
-  porcentaje_asistencia: number;
+  porcentaje_asistencia: number | string; // string temporal para inputs
   observaciones: string;
-}
-
-interface ApiError {
-  response?: {
-    data?: {
-      message?: string;
-    };
-  };
-  message: string;
+  cumple: boolean; // Nuevo campo calculado para el check visual
 }
 
 export default function AsistenciaTab({ id }: { id: string }) {
   const [filas, setFilas] = useState<FilaAsistencia[]>([]);
   const [loading, setLoading] = useState(true);
+  const [registradorId, setRegistradorId] = useState<string | null>(null);
 
-  const ID_REGISTRADO_POR = 1;
+  // Configuración del evento (valor por defecto 75% si no está configurado)
+  const [minAsistencia, setMinAsistencia] = useState<number>(75);
 
-  const loadData = useCallback(async () => {
+  // Obtener ID del usuario logueado
+  const currentUserId = localStorage.getItem("userId");
+
+  const loadData = async () => {
     setLoading(true);
     try {
-      const [resInscripciones, resAsistencias] = await Promise.all([
-        ClientAxios.get(`/inscripcion?evento=${id}`),
-        ClientAxios.get(`/asistencia?evento=${id}`),
-      ]);
+      // 1. Cargar Evento (para configuración), Staff (para permisos), Inscripciones y Asistencias
+      const [resEvento, resPersonal, resInscripciones, resAsistencias] =
+        await Promise.all([
+          ClientAxios.get(`/eventos/${id}`),
+          ClientAxios.get(`/evento-personal?evento=${id}`),
+          ClientAxios.get(`/inscripcion?evento=${id}`),
+          ClientAxios.get(`/asistencia?evento=${id}`),
+        ]);
 
+      // Configurar porcentaje mínimo del evento
+      const minPct = resEvento.data.asistencia_minima_pct;
+      if (minPct !== undefined && minPct !== null) {
+        setMinAsistencia(Number(minPct));
+      }
+
+      // Buscar ID del Personal (Profesor Logueado) para poder registrar
+      const personal: Personal[] = resPersonal.data;
+      const miRegistro = personal.find(
+        (p) => p.usuario.id_usuario === currentUserId
+      );
+
+      if (miRegistro) {
+        setRegistradorId(miRegistro.id_evento_personal);
+      } else {
+        toaster.create({
+          description: "Aviso: No estás asignado como personal en este evento.",
+          type: "warning",
+          duration: 5000,
+        });
+      }
+
+      // Procesar datos para la tabla
       const inscripciones: Inscripcion[] = resInscripciones.data;
       const asistencias: Asistencia[] = resAsistencias.data;
 
+      // Mapa para búsqueda rápida
       const mapaAsistencias = new Map<string, Asistencia>();
       asistencias.forEach((a) => {
-        mapaAsistencias.set(a.inscripcion.id_inscripcion, a);
+        if (a.inscripcion) {
+          mapaAsistencias.set(a.inscripcion.id_inscripcion, a);
+        }
       });
 
       const filasCombinadas: FilaAsistencia[] = inscripciones.map((insc) => {
         const asistenciaExistente = mapaAsistencias.get(insc.id_inscripcion);
+        const porcentaje = asistenciaExistente?.porcentaje_asistencia || 0;
+
         return {
           id_inscripcion: insc.id_inscripcion,
           nombre_completo: `${insc.usuario.nombres} ${insc.usuario.apellidos}`,
           id_asistencia: asistenciaExistente?.id_asistencia || null,
-          porcentaje_asistencia:
-            asistenciaExistente?.porcentaje_asistencia || 0,
-          observaciones: asistenciaExistente?.observaciones || '',
+          porcentaje_asistencia: porcentaje,
+          observaciones: asistenciaExistente?.observaciones || "",
+          // Calculamos si cumple con el mínimo configurado
+          cumple: Number(porcentaje) >= (minPct || 75),
         };
       });
 
       setFilas(filasCombinadas);
-    } catch (error) {
-      const apiError = error as ApiError;
+    } catch (error: any) {
+      console.error("Error al cargar datos de asistencia:", error);
       toaster.create({
-        title: 'Error al cargar datos',
-        description:
-          apiError.response?.data?.message ||
-          'No se pudieron cargar los inscritos o las asistencias.',
-        type: 'error',
+        description: "Error al cargar los datos.",
+        type: "error",
       });
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  };
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, [id]);
 
+  // Manejador de cambios en los inputs
   const handleInputChange = (
     id_inscripcion: string,
-    campo: 'porcentaje_asistencia' | 'observaciones' | 'id_asistencia',
-    valor: string | number | null,
+    campo: keyof FilaAsistencia,
+    valor: any
   ) => {
     setFilas((filasActuales) =>
       filasActuales.map((f) => {
         if (f.id_inscripcion === id_inscripcion) {
-          return { ...f, [campo]: valor };
+          const nuevaFila = { ...f, [campo]: valor };
+
+          // LÓGICA AUTOMÁTICA: Recalcular el check visual si cambia el porcentaje
+          if (campo === "porcentaje_asistencia") {
+            const valorNum = Number(valor);
+            if (!isNaN(valorNum)) {
+              nuevaFila.cumple = valorNum >= minAsistencia;
+            }
+          }
+          return nuevaFila;
         }
         return f;
-      }),
+      })
     );
   };
 
   const handleGuardarFila = async (fila: FilaAsistencia) => {
+    // Validación de seguridad
+    if (!registradorId) {
+      toaster.create({
+        description: "No tienes permisos para registrar asistencia.",
+        type: "error",
+      });
+      return;
+    }
+
+    const pct = Number(fila.porcentaje_asistencia);
+    if (pct < 0 || pct > 100) {
+      toaster.create({
+        description: "El porcentaje debe estar entre 0 y 100.",
+        type: "error",
+      });
+      return;
+    }
+
     try {
       const dto = {
         id_inscripcion: fila.id_inscripcion,
-        porcentaje_asistencia: Number(fila.porcentaje_asistencia),
+        porcentaje_asistencia: pct,
         observaciones: fila.observaciones,
-        id_registrado_por: ID_REGISTRADO_POR,
+        id_registrado_por: registradorId, // UUID dinámico
       };
 
       let response;
       if (fila.id_asistencia) {
+        // UPDATE
         response = await ClientAxios.patch(
           `/asistencia/${fila.id_asistencia}`,
-          dto,
+          dto
         );
+        toaster.create({
+          description: "Asistencia actualizada correctamente.",
+          type: "success",
+        });
       } else {
-        response = await ClientAxios.post('/asistencia', dto);
+        // CREATE
+        response = await ClientAxios.post("/asistencia", dto);
+        // Actualizamos el ID para no crear duplicados si vuelve a guardar
         handleInputChange(
           fila.id_inscripcion,
-          'id_asistencia',
-          response.data.id_asistencia,
+          "id_asistencia",
+          response.data.id_asistencia
         );
+        toaster.create({
+          description: "Asistencia registrada correctamente.",
+          type: "success",
+        });
       }
+    } catch (error: any) {
+      console.error(error);
+      const msg = error.response?.data?.message || "Error desconocido";
+      const descripcion = Array.isArray(msg) ? msg[0] : msg;
 
       toaster.create({
-        title: 'Guardado',
-        description: `Asistencia de ${fila.nombre_completo} guardada.`,
-        type: 'success',
-      });
-    } catch (error) {
-      const apiError = error as ApiError;
-      toaster.create({
-        title: 'Error al guardar',
-        description: apiError.response?.data?.message || 'Error desconocido',
-        type: 'error',
+        description: `Error al guardar: ${descripcion}`,
+        type: "error",
       });
     }
   };
 
   if (loading) {
     return (
-      <Box bg={ComponentColors.lightGray} p={10} borderRadius="2xl" minH="400px">
-        <Center h="300px">
-          <Box textAlign="center">
-            <Spinner size="xl" color={ComponentColors.wine}  />
-            <Text mt={4} color={ComponentColors.textSecondary} fontWeight="600">
-              Cargando asistencias...
-            </Text>
-          </Box>
-        </Center>
-      </Box>
+      <Center p={10}>
+        <Spinner size="xl" color={Colors.primaryColor} />
+      </Center>
     );
   }
 
   return (
-    <Box bg={ComponentColors.lightGray} p={10} borderRadius="2xl" minH="100vh">
-
-      {/* Header */}
-      <Box mb={8}>
-        <Heading size="xl" color={ComponentColors.wine} mb={2} fontWeight="800">
+    <Box>
+      <HStack justify="space-between" mb={4}>
+        <Text fontSize="lg" fontWeight="bold" color={Colors.labelColor}>
           Registro de Asistencia
-        </Heading>
-        <Text color={ComponentColors.textSecondary} fontSize="md" fontWeight="500">
-          Gestiona la asistencia de los estudiantes inscritos
         </Text>
-      </Box>
+        <Badge colorPalette="blue" variant="subtle" size="lg">
+          Mínimo requerido: {minAsistencia}%
+        </Badge>
+      </HStack>
 
-      {/* Contador */}
-      <Flex justify="space-between" align="center" mb={5}>
-        <Text color={ComponentColors.textSecondary} fontSize="sm" fontWeight="700">
-          {filas.length} {filas.length === 1 ? 'estudiante inscrito' : 'estudiantes inscritos'}
-        </Text>
-      </Flex>
+      <Table.Root variant="line">
+        <Table.Header>
+          <Table.Row>
+            <Table.ColumnHeader>Estudiante</Table.ColumnHeader>
+            <Table.ColumnHeader>Asistencia (%)</Table.ColumnHeader>
+            <Table.ColumnHeader>Estado</Table.ColumnHeader>
+            <Table.ColumnHeader>Observaciones</Table.ColumnHeader>
+            <Table.ColumnHeader>Acciones</Table.ColumnHeader>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {filas.map((fila) => (
+            <Table.Row key={fila.id_inscripcion}>
+              <Table.Cell fontWeight="medium">
+                {fila.nombre_completo}
+              </Table.Cell>
 
-      {/* Tabla */}
-      <Box
-        bg={ComponentColors.white}
-        borderRadius="2xl"
-        overflow="hidden"
-        boxShadow="md"
-        border="1px solid"
-        borderColor={ComponentColors.borderColor}
-      >
-        <Table.Root size="md" variant="outline">
-          <Table.Header>
-            <Table.Row bg={ComponentColors.tableHeader}>
-              {['Estudiante', 'Asistencia (%)', 'Observaciones', 'Acciones'].map(
-                (titulo, idx) => (
-                  <Table.ColumnHeader
-                    key={idx}
-                    color={ComponentColors.black}
-                    fontWeight="800"
-                    fontSize="xs"
-                    py={4}
-                    px={6}
-                    textTransform="uppercase"
-                    letterSpacing="wider"
-                  >
-                    {titulo}
-                  </Table.ColumnHeader>
-                ),
-              )}
-            </Table.Row>
-          </Table.Header>
+              <Table.Cell>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={fila.porcentaje_asistencia}
+                  onChange={(e) =>
+                    handleInputChange(
+                      fila.id_inscripcion,
+                      "porcentaje_asistencia",
+                      e.target.value
+                    )
+                  }
+                  w="100px"
+                  borderColor={Colors.inputBorder}
+                  textAlign="center"
+                />
+              </Table.Cell>
 
-          <Table.Body>
-            {filas.length === 0 ? (
-              <Table.Row>
-                <Table.Cell colSpan={4} py={20} textAlign="center">
-                  <Text
-                    color={ComponentColors.textSecondary}
-                    fontSize="lg"
-                    fontWeight="700"
-                    mb={2}
-                  >
-                    No hay estudiantes inscritos
-                  </Text>
-                  <Text color={ComponentColors.textSecondary} fontSize="sm">
-                    Cuando existan inscripciones aparecerán aquí.
-                  </Text>
-                </Table.Cell>
-              </Table.Row>
-            ) : (
-              filas.map((fila, idx) => (
-                <Table.Row
-                  key={fila.id_inscripcion}
-                  _hover={{ bg: ComponentColors.lightGray }}
-                  borderBottom={idx !== filas.length - 1 ? '1px solid' : 'none'}
-                  borderBottomColor={ComponentColors.mediumGray}
+              <Table.Cell>
+                {/* Checkbox Visual Automático */}
+                <Checkbox.Root
+                  checked={fila.cumple}
+                  disabled={true} // Solo lectura (automático)
+                  colorPalette="teal"
                 >
-                  <Table.Cell py={4} px={6}>
-                    <Text fontWeight="700" color={ComponentColors.black} fontSize="md">
-                      {fila.nombre_completo}
-                    </Text>
-                  </Table.Cell>
+                  <Checkbox.Control />
+                  <Checkbox.Label>
+                    {fila.cumple ? "Cumple" : "Falta"}
+                  </Checkbox.Label>
+                </Checkbox.Root>
+              </Table.Cell>
 
-                  <Table.Cell py={4} px={6}>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={fila.porcentaje_asistencia}
-                      onChange={(e) =>
-                        handleInputChange(
-                          fila.id_inscripcion,
-                          'porcentaje_asistencia',
-                          e.target.value,
-                        )
-                      }
-                      w="110px"
-                      borderRadius="lg"
-                      borderColor={ComponentColors.borderColor}
-                      _hover={{ borderColor: ComponentColors.wine }}
-                      _focus={{
-                        borderColor: ComponentColors.wine,
-                        boxShadow: `0 0 0 1px ${ComponentColors.wine}`,
-                      }}
-                    />
-                  </Table.Cell>
+              <Table.Cell>
+                <Input
+                  type="text"
+                  value={fila.observaciones}
+                  onChange={(e) =>
+                    handleInputChange(
+                      fila.id_inscripcion,
+                      "observaciones",
+                      e.target.value
+                    )
+                  }
+                  placeholder="Opcional"
+                  borderColor={Colors.inputBorder}
+                />
+              </Table.Cell>
 
-                  <Table.Cell py={4} px={6}>
-                    <Input
-                      type="text"
-                      value={fila.observaciones}
-                      onChange={(e) =>
-                        handleInputChange(
-                          fila.id_inscripcion,
-                          'observaciones',
-                          e.target.value,
-                        )
-                      }
-                      placeholder="Opcional"
-                      borderRadius="lg"
-                      borderColor={ComponentColors.borderColor}
-                      _hover={{ borderColor: ComponentColors.wine }}
-                      _focus={{
-                        borderColor: ComponentColors.wine,
-                        boxShadow: `0 0 0 1px ${ComponentColors.wine}`,
-                      }}
-                    />
-                  </Table.Cell>
-
-                  <Table.Cell py={4} px={6} textAlign="right">
-                    <Button
-                      size="sm"
-                      bg={ComponentColors.successGreen}
-                      color={ComponentColors.white}
-                      borderRadius="lg"
-                      px={5}
-                      fontWeight="700"
-                      _hover={{
-                        bg: ComponentColors.successGreenHover,
-                        transform: 'scale(1.05)',
-                      }}
-                      onClick={() => handleGuardarFila(fila)}
-                    >
-                      Guardar
-                    </Button>
-                  </Table.Cell>
-                </Table.Row>
-              ))
-            )}
-          </Table.Body>
-        </Table.Root>
-      </Box>
+              <Table.Cell>
+                <Button
+                  size="sm"
+                  bg={Colors.primaryColor}
+                  color="white"
+                  _hover={{ bg: Colors.hoverColor }}
+                  onClick={() => handleGuardarFila(fila)}
+                  disabled={!registradorId}
+                >
+                  Guardar
+                </Button>
+              </Table.Cell>
+            </Table.Row>
+          ))}
+          {filas.length === 0 && (
+            <Table.Row>
+              <Table.Cell colSpan={5} textAlign="center">
+                No hay estudiantes inscritos en este evento.
+              </Table.Cell>
+            </Table.Row>
+          )}
+        </Table.Body>
+      </Table.Root>
     </Box>
   );
 }
