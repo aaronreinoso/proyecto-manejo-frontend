@@ -6,15 +6,30 @@ import {
   Text,
   Spinner,
   Center,
+  Heading,
+  Flex,
 } from '@chakra-ui/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import ClientAxios from '@/config/axios';
-import { Colors } from '@/theme/Colors';
 import { toaster } from '@/components/ui/toaster';
+
+// Colores fijos para este componente
+const ComponentColors = {
+  wine: "#7A061F",
+  darkWine: "#5A0418",
+  white: "#FFFFFF",
+  black: "#1A1A1A",
+  lightGray: "#F5F7FA",
+  mediumGray: "#E0E5EB",
+  textSecondary: "#6B7280",
+  borderColor: "#D1D5DB",
+  successGreen: "#059669",
+  successGreenHover: "#047857",
+  tableHeader: "#F0EFF4"
+};
 
 // --- Definición de Interfaces ---
 
-// Lo que esperamos de /inscripcion?evento=ID
 interface Inscripcion {
   id_inscripcion: string;
   usuario: {
@@ -22,12 +37,10 @@ interface Inscripcion {
     nombres: string;
     apellidos: string;
   };
-  // ... otros campos de inscripción
 }
 
-// Lo que esperamos de /asistencia?evento=ID
 interface Asistencia {
-  id_asistencia: number; // La entidad Asistencia tiene ID numérico
+  id_asistencia: number;
   porcentaje_asistencia: number;
   observaciones?: string;
   inscripcion: {
@@ -38,43 +51,45 @@ interface Asistencia {
   };
 }
 
-// La estructura que usaremos para renderizar la tabla
 interface FilaAsistencia {
   id_inscripcion: string;
   nombre_completo: string;
-  id_asistencia: number | null; // null si aún no se ha creado
+  id_asistencia: number | null;
   porcentaje_asistencia: number;
   observaciones: string;
+}
+
+interface ApiError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message: string;
 }
 
 export default function AsistenciaTab({ id }: { id: string }) {
   const [filas, setFilas] = useState<FilaAsistencia[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // ID del personal que registra (simulado)
-  // TODO: Este ID debería obtenerse del usuario logueado
-  // Por ahora, lo hardcodeamos a '1' como en Postman.
   const ID_REGISTRADO_POR = 1;
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      // Obtenemos inscritos y asistencias en paralelo
       const [resInscripciones, resAsistencias] = await Promise.all([
-        ClientAxios.get(`/inscripcion?evento=${id}`), // <-- Dependencia Dev 4
-        ClientAxios.get(`/asistencia?evento=${id}`), // <-- Tu Backend
+        ClientAxios.get(`/inscripcion?evento=${id}`),
+        ClientAxios.get(`/asistencia?evento=${id}`),
       ]);
 
       const inscripciones: Inscripcion[] = resInscripciones.data;
       const asistencias: Asistencia[] = resAsistencias.data;
 
-      // Creamos un mapa de asistencias para búsqueda rápida
       const mapaAsistencias = new Map<string, Asistencia>();
       asistencias.forEach((a) => {
         mapaAsistencias.set(a.inscripcion.id_inscripcion, a);
       });
 
-      // Combinamos los datos
       const filasCombinadas: FilaAsistencia[] = inscripciones.map((insc) => {
         const asistenciaExistente = mapaAsistencias.get(insc.id_inscripcion);
         return {
@@ -88,25 +103,24 @@ export default function AsistenciaTab({ id }: { id: string }) {
       });
 
       setFilas(filasCombinadas);
-    } catch (error: any) {
-      console.error('Error al cargar datos de asistencia:', error);
+    } catch (error) {
+      const apiError = error as ApiError;
       toaster.create({
         title: 'Error al cargar datos',
         description:
-          error.response?.data?.message ||
+          apiError.response?.data?.message ||
           'No se pudieron cargar los inscritos o las asistencias.',
         type: 'error',
       });
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     loadData();
-  }, [id]);
+  }, [loadData]);
 
-  // Manejador para actualizar el estado local de la fila
   const handleInputChange = (
     id_inscripcion: string,
     campo: 'porcentaje_asistencia' | 'observaciones' | 'id_asistencia',
@@ -122,7 +136,6 @@ export default function AsistenciaTab({ id }: { id: string }) {
     );
   };
 
-  // Manejador para guardar una fila específica
   const handleGuardarFila = async (fila: FilaAsistencia) => {
     try {
       const dto = {
@@ -134,16 +147,12 @@ export default function AsistenciaTab({ id }: { id: string }) {
 
       let response;
       if (fila.id_asistencia) {
-        // --- ACTUALIZAR (PATCH) ---
-        // Usamos el id_asistencia (numérico)
         response = await ClientAxios.patch(
           `/asistencia/${fila.id_asistencia}`,
           dto,
         );
       } else {
-        // --- CREAR (POST) ---
         response = await ClientAxios.post('/asistencia', dto);
-        // Actualizamos el id_asistencia en el estado para el próximo guardado
         handleInputChange(
           fila.id_inscripcion,
           'id_asistencia',
@@ -156,10 +165,11 @@ export default function AsistenciaTab({ id }: { id: string }) {
         description: `Asistencia de ${fila.nombre_completo} guardada.`,
         type: 'success',
       });
-    } catch (error: any) {
+    } catch (error) {
+      const apiError = error as ApiError;
       toaster.create({
         title: 'Error al guardar',
-        description: error.response?.data?.message || 'Error desconocido',
+        description: apiError.response?.data?.message || 'Error desconocido',
         type: 'error',
       });
     }
@@ -167,75 +177,170 @@ export default function AsistenciaTab({ id }: { id: string }) {
 
   if (loading) {
     return (
-      <Center p={10}>
-        <Spinner size="xl" color={Colors.primaryColor} />
-      </Center>
+      <Box bg={ComponentColors.lightGray} p={10} borderRadius="2xl" minH="400px">
+        <Center h="300px">
+          <Box textAlign="center">
+            <Spinner size="xl" color={ComponentColors.wine}  />
+            <Text mt={4} color={ComponentColors.textSecondary} fontWeight="600">
+              Cargando asistencias...
+            </Text>
+          </Box>
+        </Center>
+      </Box>
     );
   }
 
   return (
-    <Box>
-      <Text fontSize="lg" fontWeight="bold" mb={4} color={Colors.labelColor}>
-        Registro de Asistencia
-      </Text>
-      <Table.Root variant="line">
-        <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeader>Estudiante</Table.ColumnHeader>
-            <Table.ColumnHeader>Asistencia (%)</Table.ColumnHeader>
-            <Table.ColumnHeader>Observaciones</Table.ColumnHeader>
-            <Table.ColumnHeader>Acciones</Table.ColumnHeader>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {filas.map((fila) => (
-            <Table.Row key={fila.id_inscripcion}>
-              <Table.Cell>{fila.nombre_completo}</Table.Cell>
-              <Table.Cell>
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={fila.porcentaje_asistencia}
-                  onChange={(e) =>
-                    handleInputChange(
-                      fila.id_inscripcion,
-                      'porcentaje_asistencia',
-                      e.target.value,
-                    )
-                  }
-                  w="100px"
-                />
-              </Table.Cell>
-              <Table.Cell>
-                <Input
-                  type="text"
-                  value={fila.observaciones}
-                  onChange={(e) =>
-                    handleInputChange(
-                      fila.id_inscripcion,
-                      'observaciones',
-                      e.target.value,
-                    )
-                  }
-                  placeholder="Opcional"
-                />
-              </Table.Cell>
-              <Table.Cell>
-                <Button
-                  size="sm"
-                  bg={Colors.primaryColor}
-                  color="white"
-                  _hover={{ bg: Colors.hoverColor }}
-                  onClick={() => handleGuardarFila(fila)}
-                >
-                  Guardar
-                </Button>
-              </Table.Cell>
+    <Box bg={ComponentColors.lightGray} p={10} borderRadius="2xl" minH="100vh">
+
+      {/* Header */}
+      <Box mb={8}>
+        <Heading size="xl" color={ComponentColors.wine} mb={2} fontWeight="800">
+          Registro de Asistencia
+        </Heading>
+        <Text color={ComponentColors.textSecondary} fontSize="md" fontWeight="500">
+          Gestiona la asistencia de los estudiantes inscritos
+        </Text>
+      </Box>
+
+      {/* Contador */}
+      <Flex justify="space-between" align="center" mb={5}>
+        <Text color={ComponentColors.textSecondary} fontSize="sm" fontWeight="700">
+          {filas.length} {filas.length === 1 ? 'estudiante inscrito' : 'estudiantes inscritos'}
+        </Text>
+      </Flex>
+
+      {/* Tabla */}
+      <Box
+        bg={ComponentColors.white}
+        borderRadius="2xl"
+        overflow="hidden"
+        boxShadow="md"
+        border="1px solid"
+        borderColor={ComponentColors.borderColor}
+      >
+        <Table.Root size="md" variant="outline">
+          <Table.Header>
+            <Table.Row bg={ComponentColors.tableHeader}>
+              {['Estudiante', 'Asistencia (%)', 'Observaciones', 'Acciones'].map(
+                (titulo, idx) => (
+                  <Table.ColumnHeader
+                    key={idx}
+                    color={ComponentColors.black}
+                    fontWeight="800"
+                    fontSize="xs"
+                    py={4}
+                    px={6}
+                    textTransform="uppercase"
+                    letterSpacing="wider"
+                  >
+                    {titulo}
+                  </Table.ColumnHeader>
+                ),
+              )}
             </Table.Row>
-          ))}
-        </Table.Body>
-      </Table.Root>
+          </Table.Header>
+
+          <Table.Body>
+            {filas.length === 0 ? (
+              <Table.Row>
+                <Table.Cell colSpan={4} py={20} textAlign="center">
+                  <Text
+                    color={ComponentColors.textSecondary}
+                    fontSize="lg"
+                    fontWeight="700"
+                    mb={2}
+                  >
+                    No hay estudiantes inscritos
+                  </Text>
+                  <Text color={ComponentColors.textSecondary} fontSize="sm">
+                    Cuando existan inscripciones aparecerán aquí.
+                  </Text>
+                </Table.Cell>
+              </Table.Row>
+            ) : (
+              filas.map((fila, idx) => (
+                <Table.Row
+                  key={fila.id_inscripcion}
+                  _hover={{ bg: ComponentColors.lightGray }}
+                  borderBottom={idx !== filas.length - 1 ? '1px solid' : 'none'}
+                  borderBottomColor={ComponentColors.mediumGray}
+                >
+                  <Table.Cell py={4} px={6}>
+                    <Text fontWeight="700" color={ComponentColors.black} fontSize="md">
+                      {fila.nombre_completo}
+                    </Text>
+                  </Table.Cell>
+
+                  <Table.Cell py={4} px={6}>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={fila.porcentaje_asistencia}
+                      onChange={(e) =>
+                        handleInputChange(
+                          fila.id_inscripcion,
+                          'porcentaje_asistencia',
+                          e.target.value,
+                        )
+                      }
+                      w="110px"
+                      borderRadius="lg"
+                      borderColor={ComponentColors.borderColor}
+                      _hover={{ borderColor: ComponentColors.wine }}
+                      _focus={{
+                        borderColor: ComponentColors.wine,
+                        boxShadow: `0 0 0 1px ${ComponentColors.wine}`,
+                      }}
+                    />
+                  </Table.Cell>
+
+                  <Table.Cell py={4} px={6}>
+                    <Input
+                      type="text"
+                      value={fila.observaciones}
+                      onChange={(e) =>
+                        handleInputChange(
+                          fila.id_inscripcion,
+                          'observaciones',
+                          e.target.value,
+                        )
+                      }
+                      placeholder="Opcional"
+                      borderRadius="lg"
+                      borderColor={ComponentColors.borderColor}
+                      _hover={{ borderColor: ComponentColors.wine }}
+                      _focus={{
+                        borderColor: ComponentColors.wine,
+                        boxShadow: `0 0 0 1px ${ComponentColors.wine}`,
+                      }}
+                    />
+                  </Table.Cell>
+
+                  <Table.Cell py={4} px={6} textAlign="right">
+                    <Button
+                      size="sm"
+                      bg={ComponentColors.successGreen}
+                      color={ComponentColors.white}
+                      borderRadius="lg"
+                      px={5}
+                      fontWeight="700"
+                      _hover={{
+                        bg: ComponentColors.successGreenHover,
+                        transform: 'scale(1.05)',
+                      }}
+                      onClick={() => handleGuardarFila(fila)}
+                    >
+                      Guardar
+                    </Button>
+                  </Table.Cell>
+                </Table.Row>
+              ))
+            )}
+          </Table.Body>
+        </Table.Root>
+      </Box>
     </Box>
   );
 }

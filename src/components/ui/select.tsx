@@ -57,8 +57,14 @@ const GenericSelect: React.FC<GenericSelectProps> = ({
       <Select.HiddenSelect />
       {label && <Select.Label color={"black"}>{label}</Select.Label>}
       <Select.Control>
-        <Select.Trigger>
-          <Select.ValueText placeholder={placeholder} color={"black"} />
+        <Select.Trigger
+          _dark={{
+            bg: "white",
+            color: "black",
+            borderColor: "gray.300"
+          }}
+        >
+          <Select.ValueText placeholder={placeholder} color={"black"} _dark={{ color: "black" }} />
         </Select.Trigger>
         <Select.IndicatorGroup>
           <Select.Indicator />
@@ -67,9 +73,29 @@ const GenericSelect: React.FC<GenericSelectProps> = ({
       </Select.Control>
       <Portal>
         <Select.Positioner>
-          <Select.Content zIndex={contentZIndex}>
+          <Select.Content
+            zIndex={contentZIndex}
+            _dark={{
+              bg: "white",
+              color: "black"
+            }}
+          >
             {collection.items.map((item) => (
-              <Select.Item item={item} key={item.value}>
+              <Select.Item
+                item={item}
+                key={item.value}
+                _dark={{
+                  bg: "white",
+                  color: "black",
+                  _hover: {
+                    bg: "#F8F9FA"
+                  },
+                  _selected: {
+                    bg: "#F0F0F0",
+                    color: "#800000"
+                  }
+                }}
+              >
                 {item.label}
                 <Select.ItemIndicator />
               </Select.Item>
