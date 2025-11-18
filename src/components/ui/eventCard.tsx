@@ -8,28 +8,41 @@ import {
   AspectRatio,
   Icon,
 } from '@chakra-ui/react';
-import { FaImage } from 'react-icons/fa'; // Icono para el placeholder
+import { FaImage } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
 
-// --- Colores fijos (sin useColorModeValue) ---
-// Basados en los colores de tu Landing.tsx
+// --- Colores fijos ---
 const CARD_BG = "#FFFFFF";
-const BORDER_COLOR = "#E2E8F0"; // gray.200
-const PLACEHOLDER_BG = "#F8F9FA"; // gray.50
-const TEXT_COLOR = "#555555"; // DARK_TEXT_UTA
-const TEXT_COLOR_LIGHT = "#64748B"; // gray.500
+const BORDER_COLOR = "#E2E8F0";
+const PLACEHOLDER_BG = "#F8F9FA";
+const TEXT_COLOR = "#555555";
+const TEXT_COLOR_LIGHT = "#64748B";
 
-// --- Props actualizadas para coincidir con el wireframe ---
 interface EventCardProps {
+  id?: string | number;
   nombre: string;
   imagenUrl?: string;
-  duracion?: number; // en horas
+  duracion?: number;
   estado?: string;
-  onClick?: () => void;
+  // 🔹 CAMBIO 1: Definimos que onClick recibe un argumento (el id)
+  onClick?: (id: string | number) => void; 
 }
 
-const EventCard = ({ nombre, imagenUrl, duracion, estado, onClick }: EventCardProps) => {
+const EventCard = ({ id, nombre, imagenUrl, duracion, estado, onClick }: EventCardProps) => {
+  const navigate = useNavigate();
 
-  // Lógica de color para el badge de estado
+  const handleClick = () => {
+    if (onClick) {
+      // 🔹 CAMBIO 2: Si hay un onClick personalizado y tenemos un ID, se lo enviamos
+      if (id) {
+        onClick(id);
+      }
+    } else if (id) {
+      // Comportamiento por defecto si no se pasa onClick
+      navigate(`/ver-evento/${id}`);
+    }
+  };
+
   const getBadgeColor = (estado?: string) => {
     if (estado === 'Abierto' || estado === 'En_Curso') return 'green';
     if (estado === 'Borrador') return 'yellow';
@@ -38,7 +51,7 @@ const EventCard = ({ nombre, imagenUrl, duracion, estado, onClick }: EventCardPr
 
   return (
     <Box
-      minW="240px" // Ancho mínimo para la tarjeta
+      minW="240px"
       maxW="280px"
       bg={CARD_BG}
       borderWidth="1px"
@@ -48,36 +61,32 @@ const EventCard = ({ nombre, imagenUrl, duracion, estado, onClick }: EventCardPr
       boxShadow="sm"
       transition="all 0.2s"
       _hover={{ boxShadow: 'md', transform: 'translateY(-2px)' }}
-      onClick={onClick}
-      cursor={onClick ? 'pointer' : 'default'}
+      onClick={handleClick}
+      cursor="pointer"
     >
-      {/* Contenedor de la Imagen (como en el wireframe) */}
       <AspectRatio ratio={16 / 9}>
         {imagenUrl ? (
           <Image src={imagenUrl} alt={`Imagen de ${nombre}`} objectFit="cover" />
         ) : (
-          // Placeholder si no hay imagen
           <VStack bg={PLACEHOLDER_BG} justify="center">
             <Icon as={FaImage} boxSize="30px" color="gray.400" />
           </VStack>
         )}
       </AspectRatio>
 
-      {/* Contenido de la Tarjeta */}
       <Box p={4}>
         <Heading
           as="h4"
           size="sm"
           fontWeight="600"
           lineHeight="tight"
-          truncate // Corta el texto si es muy largo
+          truncate
           mb={2}
           color={TEXT_COLOR}
         >
           {nombre}
         </Heading>
 
-        {/* Renderizado condicional para duración y estado */}
         {(duracion !== undefined && duracion > 0) || estado ? (
           <VStack align="flex-start" mt={2} padding={1}>
             {duracion !== undefined && duracion > 0 && (
@@ -92,7 +101,6 @@ const EventCard = ({ nombre, imagenUrl, duracion, estado, onClick }: EventCardPr
                 fontSize="0.65rem"
                 textTransform="capitalize"
               >
-                {/* Muestra el estado en minúsculas */}
                 {estado.toLowerCase().replace('_', ' ')}
               </Badge>
             )}
@@ -103,4 +111,4 @@ const EventCard = ({ nombre, imagenUrl, duracion, estado, onClick }: EventCardPr
   );
 };
 
-export default EventCard; 
+export default EventCard;

@@ -40,7 +40,6 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
       const resInscripcion = await ClientAxios.post("/inscripcion/nueva", {
         id_usuario: usuarioId,
         id_evento: evento.id_evento,
-        // Estos campos pueden ser calculados en backend, pero los enviamos por compatibilidad con DTO
         fecha_inscripcion: new Date().toISOString(),
         estado_inscripcion: "PENDIENTE", // El backend decidirá si es INSCRITO o PENDIENTE_PAGO
       });

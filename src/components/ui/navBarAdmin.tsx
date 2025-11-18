@@ -112,7 +112,7 @@ const NavBarAdmin = () => {
           <Flex align="center" gap={3}>
             <TopActionButton
               ariaLabel="Ver perfil"
-              onClick={() => navigate("/perfilAdmin")}
+              onClick={() => navigate("/perfil")}
               size="lg"
               fontSize="2xl"
             >

@@ -52,6 +52,8 @@ export default function EventoDetalle() {
         fecha_fin: formatDateForInput(data.fecha_fin),
         fecha_inicio_inscripcion: formatDateForInput(data.fecha_inicio_inscripcion),
         fecha_fin_inscripcion: formatDateForInput(data.fecha_fin_inscripcion),
+        // Aseguramos que numero_horas tenga un valor o sea string vacío
+        numero_horas: data.numero_horas || "", 
       });
     } catch (error) {
       console.error("Error al cargar evento:", error);
@@ -73,11 +75,14 @@ export default function EventoDetalle() {
 
       const payload = {
         ...evento,
+        estado: "Abierto",
         nota_aprobacion: evento.requiere_nota ? Number(evento.nota_aprobacion) : null,
         asistencia_minima_pct: evento.requiere_asistencia
           ? Number(evento.asistencia_minima_pct)
           : null,
         cupo_maximo: Number(evento.cupo_maximo),
+        // Convertimos a número al guardar
+        numero_horas: Number(evento.numero_horas), 
       };
 
       await ClientAxios.patch(`/eventos/${id}`, payload);
@@ -155,6 +160,21 @@ export default function EventoDetalle() {
                   value={evento.nombre_evento}
                   onChange={(e) =>
                     setEvento({ ...evento, nombre_evento: e.target.value })
+                  }
+                />
+              </Field.Root>
+
+              {/* 🔹 CAMPO NÚMERO DE HORAS AÑADIDO AQUÍ 🔹 */}
+              <Field.Root mb={4}>
+                <Field.Label color="black">Número de Horas</Field.Label>
+                <Input
+                  bg="white"
+                  color="black"
+                  type="number"
+                  placeholder="Ej: 40"
+                  value={evento.numero_horas}
+                  onChange={(e) =>
+                    setEvento({ ...evento, numero_horas: e.target.value })
                   }
                 />
               </Field.Root>
@@ -315,7 +335,9 @@ export default function EventoDetalle() {
                   setEvento((prev: any) => ({
                     ...prev,
                     requiere_asistencia: !!checked,
-                    asistencia_minima_pct: checked ? prev.asistencia_minima_pct : null,
+                    asistencia_minima_pct: checked
+                      ? prev.asistencia_minima_pct
+                      : null,
                   }))
                 }
                 mt={4}
@@ -354,7 +376,8 @@ export default function EventoDetalle() {
                       ...evento,
                       cupo_maximo: e.target.value,
                     })
-                  }                />
+                  }
+                />
               </Field.Root>
             </GridItem>
           </SimpleGrid>

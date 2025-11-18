@@ -27,7 +27,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
         <Route path="/nosotros" element={<Nosotros />} />
-        <Route path="/evento-publico/:id" element={<VerEventoPublico />} />
+        <Route path="/ver-evento/:id" element={<VerEventoPublico />} />
         
         {/* rutas de admin y usuario */}
         <Route
