@@ -4,7 +4,6 @@ Antes que nada, gracias por considerar contribuir a Proyecto Manejo. Son persona
 
 ## Tabla de Contenidos
 
-- [Código de Conducta](#código-de-conducta)
 - [Primeros Pasos](#primeros-pasos)
 - [¿Cómo Puedo Contribuir?](#cómo-puedo-contribuir)
   - [Reportar Bugs](#reportar-bugs)
@@ -16,10 +15,6 @@ Antes que nada, gracias por considerar contribuir a Proyecto Manejo. Son persona
   - [Guía de Estilo JavaScript/TypeScript](#guía-de-estilo-javascripttypescript)
   - [Guía de Estilo CSS](#guía-de-estilo-css)
 
-
-## Código de Conducta
-
-Este proyecto y todos los que participan en él están regidos por nuestro Código de Conducta. Al participar, se espera que mantengas este código. Por favor reporta comportamientos inaceptables a [reinosaaaron@gmail.com].
 
 ## Primeros Pasos
 
