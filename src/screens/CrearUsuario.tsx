@@ -34,24 +34,24 @@ const CrearUsuario = () => {
 
     // (El useEffect para cargar roles permanece igual)
     useEffect(() => {
-        const fetchRoles = async () => {
-            try {
-                const { data } = await ClientAxios.get<Rol[]>('/rol');
-                const rolesFiltrados = data.filter(
-                    r => r.nombre_rol === 'Usuario' || r.nombre_rol === 'Administrador'
-                );
-                setRoles(rolesFiltrados);
-                if (rolesFiltrados.length > 0) {
-                    setIdRol(rolesFiltrados[0].id_rol);
-                } else {
-                    setError("Error de configuración: No se encontraron roles 'Usuario' o 'Administrador'.");
-                }
-            } catch (err) {
-                setError("No se pudieron cargar los roles.");
+    const fetchRoles = async () => {
+        try {
+            const { data } = await ClientAxios.get<Rol[]>('/rol'); // 🔥 Aquí NO HAY FILTRO
+            setRoles(data);
+
+            // Seleccionar el primer rol por defecto (opcional)
+            if (data.length > 0) {
+                setIdRol(data[0].id_rol);
             }
-        };
-        fetchRoles();
-    }, []);
+
+        } catch (err) {
+            setError("No se pudieron cargar los roles.");
+        }
+    };
+
+    fetchRoles();
+}, []);
+
 
     // (El handleSubmit permanece igual)
     const handleSubmit = async (e: React.FormEvent) => {

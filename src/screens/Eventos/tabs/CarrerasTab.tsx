@@ -133,7 +133,7 @@ export default function CarrerasTab({ id }: { id: string }) {
             </NativeSelect.Field>
           </NativeSelect.Root>
 
-          <Button
+          {/*<Button
             mt={2}
             w="100%"
             bg={Colors.primaryColor}
@@ -143,7 +143,7 @@ export default function CarrerasTab({ id }: { id: string }) {
             disabled={!idFacultad}
           >
             Asignar Facultad Completa
-          </Button>
+          </Button>*/}
         </Box>
 
         <Box flex={1}>
