@@ -18,6 +18,7 @@ import VerEventoPublico from "./screens/Eventos/VerEventoPublico";
 import Nosotros from "./screens/Nosotros";
 import EventosUsuario from "./screens/EventosUsuario";
 import AulaVirtual from "./screens/Aulavirtual/Aulavirtual";
+import Sugerencias from "./screens/Sugerencias";
 
 export default function App() {
   return (
@@ -119,6 +120,16 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/Sugerencias"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario", "Desarrollador"]}>
+              <Sugerencias />
+            </ProtectedRoute>
+          }
+        />
+
 
         {/* ruta de acceso denegado */}
 
