@@ -358,6 +358,7 @@ const Sugerencias = () => {
                                                         <option value="CURSOS">Gestión Cursos</option>
                                                         <option value="PAGOS">Pagos</option>
                                                         <option value="NOTAS">Notas</option>
+                                                         <option value="Sugerencias">Sugerencias</option>
                                                     </NativeSelect.Field>
                                                     <NativeSelect.Indicator />
                                                 </NativeSelect.Root>
