@@ -109,8 +109,8 @@ const Login = () => {
       case 'Usuario':
         navigate('/home');
         break;
-      case 'Desarrollador':
-        navigate('/desarrollo');
+      case "Desarrollador":
+        navigate("/desarrollo");
         break;
       default:
         setError('Rol no reconocido. Acceso denegado.');
