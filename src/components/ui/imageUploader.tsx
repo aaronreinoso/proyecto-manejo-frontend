@@ -1,9 +1,8 @@
 import ClientAxios from "@/config/axios";
-import { Colors } from "@/theme/Colors";
+import { useThemeColors } from "../../hooks/useThemeColors";
 import { Button, Flex, Text } from "@chakra-ui/react";
 import React, { useState } from "react";
 
-// 1. PROP CORREGIDA
 interface UploaderProps {
   usuarioId: string;
 }
@@ -11,6 +10,7 @@ interface UploaderProps {
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
 const ImageUploader = ({ usuarioId }: UploaderProps) => {
+  const colors = useThemeColors();
   const [files, setFiles] = useState<File[]>([]);
   const [uploadStatus, setUploadStatus] = useState({
     isUploading: false,
@@ -59,11 +59,10 @@ const ImageUploader = ({ usuarioId }: UploaderProps) => {
     setSelectedStatus(false);
     setUploadStatus({ isUploading: true, success: false });
 
-    const cloudName = "djp1ztdty"; // Tu Cloud Name
-    const uploadPreset = "javi_preset"; // Tu Preset
+    const cloudName = "djp1ztdty";
+    const uploadPreset = "javi_preset";
     const uploadedResults: { url: string; original_filename: string }[] = [];
 
-    // 2. VALIDACIÓN CORREGIDA
     const validTypes = ["image/jpeg", "image/png", "image/webp"];
     const invalidType = files.find(
       (file) => !validTypes.includes(file.type)
@@ -85,7 +84,6 @@ const ImageUploader = ({ usuarioId }: UploaderProps) => {
     }
 
     try {
-      // Subir cada archivo uno por uno a Cloudinary
       for (const singleFile of files) {
         const formData = new FormData();
         formData.append("file", singleFile);
@@ -110,19 +108,15 @@ const ImageUploader = ({ usuarioId }: UploaderProps) => {
         });
       }
 
-      // Si todos subieron bien a Cloudinary, los mando a la base de datos
       for (const result of uploadedResults) {
-        // 3. PAYLOAD CORREGIDO
         const payloadUsuario = {
-          archivo_foto_perfil: result.url // Campo de tu Entidad Usuario
+          archivo_foto_perfil: result.url
         };
-        // Usa la prop 'usuarioId'
         await ClientAxios.patch(`/usuario/${usuarioId}`, payloadUsuario);
       }
 
       setUploadStatus({ isUploading: false, success: true });
       setFiles([]);
-      // Opcional: Forzar recarga de la página para ver la nueva foto
       window.location.reload(); 
     } catch (error: unknown) {
       const errorMsg = error instanceof Error 
@@ -146,17 +140,16 @@ const ImageUploader = ({ usuarioId }: UploaderProps) => {
         <div className="input-wrapper">
           <input
             type="file"
-            multiple={false} // Solo 1 foto de perfil
+            multiple={false}
             accept="image/png, image/jpeg, image/webp"
             id="hiddenFileInput"
             style={{ display: "none" }}
             onChange={handleFileChange}
           />
-          {/* 4. TEXTO DE BOTÓN CORREGIDO */}
           <Button
-            bg={Colors.primaryColor}
+            bg={colors.primary}
             color="white"
-            _hover={{ bg: Colors.hoverColor }}
+            _hover={{ bg: colors.primaryDark }}
             onClick={() => document.getElementById("hiddenFileInput")?.click()}
           >
             Seleccionar Imagen
@@ -190,9 +183,9 @@ const ImageUploader = ({ usuarioId }: UploaderProps) => {
               </Text>
 
               <Button
-                bg={Colors.primaryColor}
+                bg={colors.primary}
                 color="white"
-                _hover={{ bg: Colors.hoverColor }}
+                _hover={{ bg: colors.primaryDark }}
                 onClick={() => handleRemove(index)}
                 size="xs"
                 ml={2}
@@ -207,9 +200,9 @@ const ImageUploader = ({ usuarioId }: UploaderProps) => {
           ))}
 
           <Button
-            bg={Colors.primaryColor}
+            bg={colors.primary}
             color="white"
-            _hover={{ bg: Colors.hoverColor }}
+            _hover={{ bg: colors.primaryDark }}
             loadingText="Enviando"
             loading={isUploading}
             onClick={async () => {

@@ -10,22 +10,26 @@ import {
   Stack,
 } from '@chakra-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import ClientAxios from '@/config/axios';
-import { Colors } from '@/theme/Colors';
+import { useThemeColors } from '@/hooks/useThemeColors';
 import NavBar from '@/components/ui/NavBar';
 import InscripcionModal from '@/components/ui/Inscripcion/InscripcionModal';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type EventoData = any;
 
 export default function VerEventoPublico() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const colors = useThemeColors();
 
-  const [evento, setEvento] = useState<any>(null);
+  const [evento, setEvento] = useState<EventoData>(null);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const usuarioId = localStorage.getItem("userId");
 
-  const fetchEvento = async () => {
+  const fetchEvento = useCallback(async () => {
     try {
       setLoading(true);
       const { data } = await ClientAxios.get(`/eventos/${id}`);
@@ -35,18 +39,18 @@ export default function VerEventoPublico() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     if (id) fetchEvento();
-  }, [id]);
+  }, [id, fetchEvento]);
 
   if (loading) {
     return (
-      <Box bg={Colors.pageBgColor} minH="100vh">
+      <Box bg={colors.background} minH="100vh">
         <NavBar />
         <Center h="50vh">
-          <Spinner size="xl" color={Colors.primaryColor} />
+          <Spinner size="xl" color={colors.primary} />
         </Center>
       </Box>
     );
@@ -55,11 +59,11 @@ export default function VerEventoPublico() {
   if (!evento) return <Box p={6}>No se encontró el evento.</Box>;
 
   return (
-    <Box bg={Colors.pageBgColor} minH="100vh">
+    <Box bg={colors.background} minH="100vh">
       <NavBar />
       
-      {/* Banner o Imagen (Opcional) */}
-      <Box w="full" h="200px" bg={Colors.primaryColor} mb={8} display="flex" alignItems="center" justifyContent="center">
+      {/* Banner o Imagen */}
+      <Box w="full" h="200px" bg={colors.primary} mb={8} display="flex" alignItems="center" justifyContent="center">
           <Heading color="white" size="3xl">{evento.nombre_evento}</Heading>
       </Box>
 
@@ -87,14 +91,14 @@ export default function VerEventoPublico() {
             </Flex>
 
             <Box>
-                <Heading size="md" mb={2} color={Colors.labelColor}>Descripción</Heading>
+                <Heading size="md" mb={2} color={colors.primary}>Descripción</Heading>
                 <Text color="gray.700" lineHeight="tall">
                     {evento.descripcion || "Sin descripción disponible."}
                 </Text>
             </Box>
 
             <Box>
-                <Heading size="md" mb={2} color={Colors.labelColor}>Detalles</Heading>
+                <Heading size="md" mb={2} color={colors.primary}>Detalles</Heading>
                 <Stack gap={2}>
                     <Text><b>Inicio:</b> {new Date(evento.fecha_inicio).toLocaleDateString()}</Text>
                     <Text><b>Horas:</b> {evento.numero_horas}h</Text>
@@ -107,11 +111,11 @@ export default function VerEventoPublico() {
                 <Button 
                     size="xl" 
                     width="full"
-                    bg={Colors.primaryColor} 
+                    bg={colors.primary} 
                     color="white"
-                    _hover={{ bg: Colors.hoverColor }}
+                    _hover={{ bg: colors.primaryDark }}
                     onClick={() => setShowModal(true)}
-                    disabled={!usuarioId} // Deshabilitar si no está logueado
+                    disabled={!usuarioId}
                 >
                     {usuarioId ? "Inscribirme Ahora" : "Inicia sesión para inscribirte"}
                 </Button>
@@ -128,8 +132,7 @@ export default function VerEventoPublico() {
             evento={evento}
             usuarioId={usuarioId}
             onSuccess={() => {
-                // Aquí puedes redirigir al usuario a "Mis Eventos"
-                navigate("/EventosUsuario"); // Asegúrate que esta ruta exista
+                navigate("/EventosUsuario");
             }}
         />
       )}

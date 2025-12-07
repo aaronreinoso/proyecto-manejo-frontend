@@ -10,7 +10,8 @@ import {
     HStack,
     Button,
     Spinner,
-    Center
+    Center,
+    Image
 } from "@chakra-ui/react";
 import {
     FaGraduationCap,
@@ -23,15 +24,10 @@ import { useColorModeValue } from "@/components/ui/color-mode"
 import EventCard from "@/components/ui/eventCard";
 import ClientAxios from "@/config/axios";
 import { useEffect, useState, useRef } from "react";
-
-// 🔴 COLORES Y FONDO UTA
-const PRIMARY_UTA_RED = "#800000";
-const ACCENT_UTA_RED = "#cc0000";
-const DARK_TEXT_UTA = "#555555";
+import { useConfig } from "../context/ConfigContext";
 
 // 🖼️ Configuración de la imagen de fondo
 const BACKGROUND_IMAGE_URL = '/src/img/FISEI.jpg';
-const OVERLAY_GRADIENT = "linear-gradient(to bottom, rgba(77, 8, 8, 0.8), rgba(52, 6, 6, 0.95))";
 
 interface Evento {
     id_evento: string;
@@ -45,42 +41,62 @@ interface FeatureBlockProps {
     icon: React.ElementType;
     title: string;
     description: string;
-    cardBg: string;
-    cardTextColor: string;
+    accentColor: string;
 }
 
-const FeatureBlock: React.FC<FeatureBlockProps> = ({ icon, title, description, cardBg, cardTextColor }) => (
-    <VStack
-        w={{ base: '100%', md: '33.33%' }}
-        bg={cardBg}
-        p={8}
-        align="flex-start"
-        gap={2}
-        textAlign="left"
-        borderLeft={useColorModeValue('none', '1px solid')}
-        borderColor={useColorModeValue('transparent', 'gray.700')}
-        transition="all 0.3s ease-in-out"
-        _hover={{
-            bg: useColorModeValue('gray.50', 'gray.700')
-        }}
-    >
-        <Icon as={icon} w={6} h={6} color={ACCENT_UTA_RED} mb={2} />
-        <Heading size="sm" fontWeight="bold" color={PRIMARY_UTA_RED}>
-            {title}
-        </Heading>
-        <Text fontSize="xs" color={cardTextColor}>
-            {description}
-        </Text>
-    </VStack>
-);
+const FeatureBlock: React.FC<FeatureBlockProps> = ({ 
+    icon, 
+    title, 
+    description, 
+    accentColor
+}) => {
+    const cardBg = useColorModeValue('white', 'gray.800');
+    const cardTextColor = useColorModeValue('#555555', 'whiteAlpha.900');
+    const featureBorderColor = useColorModeValue('transparent', 'gray.700');
+    const featureHoverBg = useColorModeValue('gray.50', 'gray.700');
+
+    return (
+        <VStack
+            w={{ base: '100%', md: '33.33%' }}
+            bg={cardBg}
+            p={8}
+            align="flex-start"
+            gap={2}
+            textAlign="left"
+            borderLeft="1px solid"
+            borderColor={featureBorderColor}
+            transition="all 0.3s ease-in-out"
+            _hover={{
+                bg: featureHoverBg
+            }}
+        >
+            <Icon as={icon} w={6} h={6} color={accentColor} mb={2} />
+            <Heading size="sm" fontWeight="bold" color={accentColor}>
+                {title}
+            </Heading>
+            <Text fontSize="xs" color={cardTextColor}>
+                {description}
+            </Text>
+        </VStack>
+    );
+};
 
 export default function Landing() {
     const navigate = useNavigate();
+    const { config, loading: configLoading } = useConfig();
 
-    const bodyBg = useColorModeValue('gray.50', 'gray.900');
-    const cardBg = useColorModeValue('white', 'gray.800');
-    const textColor = useColorModeValue(DARK_TEXT_UTA, 'whiteAlpha.900');
+    // Colores dinámicos desde la configuración
+    const primaryColor = config?.color_primario || "#800000";
+    const accentColor = config?.color_acento || "#cc0000";
+    const backgroundColor = config?.color_fondo || "gray.50";
+
+    // Color mode values - Patrón de Chakra UI - TODOS los hooks al inicio
+    const bodyBg = useColorModeValue(backgroundColor, 'gray.900');
+    const textColor = useColorModeValue('#555555', 'whiteAlpha.900');
     const separatorBorder = useColorModeValue('gray.200', 'gray.700');
+    const featureBoxShadow = useColorModeValue('lg', 'dark-lg');
+    const misionBg = useColorModeValue('white', 'gray.800');
+    
     const [eventosCargados, setEventosCargados] = useState<Evento[]>([]);
     const [loading, setLoading] = useState(true);
     const cursosRef = useRef<HTMLDivElement>(null);
@@ -93,7 +109,6 @@ export default function Landing() {
         const fetchEventos = async () => {
             try {
                 setLoading(true);
-                // Llama al endpoint de eventos publicados
                 const { data } = await ClientAxios.get('/eventos/publicados');
                 setEventosCargados(data);
             } catch (error) {
@@ -106,11 +121,23 @@ export default function Landing() {
         fetchEventos();
     }, []);
 
+    if (configLoading) {
+        return (
+            <Center minH="100vh">
+                <Spinner size="xl" color={primaryColor} />
+            </Center>
+        );
+    }
+
     return (
         <Box bg={bodyBg} minH="100vh">
             <Navbar />
+            
+            {/* Hero Section con overlay dinámico */}
             <Box
-                backgroundImage={`${OVERLAY_GRADIENT}, url(${BACKGROUND_IMAGE_URL})`}
+                position="relative"
+                backgroundImage={config?.logo ? 'none' : `url(${BACKGROUND_IMAGE_URL})`}
+                backgroundColor={config?.logo ? primaryColor : 'transparent'}
                 backgroundSize="cover"
                 backgroundPosition="center"
                 boxShadow="lg"
@@ -118,15 +145,39 @@ export default function Landing() {
                 pb={{ base: 12, md: 20 }}
                 textAlign="center"
                 mb={0}
+                _before={config?.logo ? undefined : {
+                    content: '""',
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: `linear-gradient(to bottom, ${primaryColor}CC, ${primaryColor}F0)`,
+                    zIndex: 1
+                }}
             >
                 <VStack
+                    position="relative"
+                    zIndex={2}
                     gap={5}
                     maxW="1100px"
                     mx="auto"
                     px={4}
                     color="white"
                 >
-                    <Icon as={FaGraduationCap} w={10} h={10} color="white" />
+                    {/* Logo o ícono */}
+                    {config?.logo ? (
+                        <Image
+                            src={config.logo}
+                            alt="Logo"
+                            maxH="120px"
+                            maxW="400px"
+                            objectFit="contain"
+                            mb={4}
+                        />
+                    ) : (
+                        <Icon as={FaGraduationCap} w={10} h={10} color="white" />
+                    )}
 
                     <Heading
                         fontSize={{ base: "3xl", md: "5xl" }}
@@ -135,21 +186,31 @@ export default function Landing() {
                         maxW="800px"
                         lineHeight="normal"
                     >
-                        Portal Académico – Formación Continua UTA
+                        {config?.titulo_principal || "Portal Académico – Formación Continua UTA"}
                     </Heading>
+                    
                     <Text
                         fontSize={{ base: "md", md: "xl" }}
                         maxW="700px"
                         color="gray.200"
+                        mb={4}
+                    >
+                        {config?.subtitulo || "Universidad Técnica de Ambato"}
+                    </Text>
+
+                    <Text
+                        fontSize={{ base: "sm", md: "lg" }}
+                        maxW="700px"
+                        color="whiteAlpha.900"
                         mb={8}
                     >
-                        Potencia tu desarrollo profesional con nuestra oferta de cursos y certificaciones diseñados para el éxito en el mundo actual.
+                        {config?.texto_bienvenida || "Potencia tu desarrollo profesional con nuestra oferta de cursos y certificaciones."}
                     </Text>
 
                     <HStack>
                         <Button
                             bg="white"
-                            color={PRIMARY_UTA_RED}
+                            color={primaryColor}
                             fontWeight="bold"
                             size="lg"
                             _hover={{ bg: 'gray.100' }}
@@ -164,7 +225,7 @@ export default function Landing() {
                             fontWeight="bold"
                             size="lg"
                             _hover={{
-                                bg: ACCENT_UTA_RED,
+                                bg: accentColor,
                             }}
                             onClick={() => navigate("/login")}
                         >
@@ -174,13 +235,14 @@ export default function Landing() {
                 </VStack>
             </Box>
 
+            {/* Feature Blocks */}
             <HStack
                 maxW="1100px"
                 mx="auto"
                 gap={0}
                 align="stretch"
                 my={16}
-                boxShadow={useColorModeValue('lg', 'dark-lg')}
+                boxShadow={featureBoxShadow}
                 borderRadius="lg"
                 overflow="hidden"
                 border="1px solid"
@@ -190,42 +252,40 @@ export default function Landing() {
                     icon={FaAward}
                     title="Certificación Oficial"
                     description="Obtén certificados con validez universitaria que impulsarán tu perfil profesional."
-                    cardBg={cardBg}
-                    cardTextColor={textColor}
+                    accentColor={accentColor}
                 />
                 <FeatureBlock
                     icon={FaGlobe}
                     title="Acceso Global 24/7"
                     description="Aprende a tu propio ritmo desde cualquier lugar del mundo con acceso completo a nuestra plataforma."
-                    cardBg={cardBg}
-                    cardTextColor={textColor}
+                    accentColor={accentColor}
                 />
                 <FeatureBlock
                     icon={FaSearch}
                     title="Aprendizaje Práctico"
                     description="Desarrolla habilidades aplicables al mercado laboral a través de proyectos y talleres reales."
-                    cardBg={cardBg}
-                    cardTextColor={textColor}
+                    accentColor={accentColor}
                 />
             </HStack>
 
+            {/* Cursos Destacados */}
             <Box ref={cursosRef} maxW="1100px" mx="auto" p={8} mb={10}>
-
                 <Heading
                     mb={12}
-                    color={useColorModeValue(PRIMARY_UTA_RED, ACCENT_UTA_RED)}
+                    color={primaryColor}
                     fontSize={{ base: "2xl", md: "3xl" }}
                     borderBottom="3px solid"
-                    borderColor={ACCENT_UTA_RED}
+                    borderColor={accentColor}
                     pb={3}
                     textAlign="center"
                     fontWeight="bold"
                 >
                     Nuestros Cursos Destacados
                 </Heading>
+                
                 {loading ? (
                     <Center py={10}>
-                        <Spinner size="xl" color={PRIMARY_UTA_RED} />
+                        <Spinner size="xl" color={primaryColor} />
                     </Center>
                 ) : (
                     <SimpleGrid
@@ -237,12 +297,12 @@ export default function Landing() {
                             eventosCargados.map(evento => (
                                 <EventCard
                                     key={evento.id_evento}
-                                    id={evento.id_evento} // 👈 AGREGADO: Indispensable para que funcione el onClick
+                                    id={evento.id_evento}
                                     nombre={evento.nombre_evento}
                                     imagenUrl={evento.imagen_url}
                                     duracion={evento.numero_horas}
                                     estado={evento.estado}
-                                    onClick={() => navigate(`/login`)} // Navega al login
+                                    onClick={() => navigate(`/login`)}
                                 />
                             ))
                         ) : (
@@ -253,6 +313,34 @@ export default function Landing() {
                     </SimpleGrid>
                 )}
             </Box>
+
+            {/* Misión y Visión */}
+            {(config?.mision || config?.vision) && (
+                <Box bg={misionBg} py={16} px={4}>
+                    <VStack maxW="1100px" mx="auto" gap={10}>
+                        {config.mision && (
+                            <Box textAlign="center">
+                                <Heading size="lg" color={primaryColor} mb={4}>
+                                    Misión
+                                </Heading>
+                                <Text fontSize="lg" color={textColor} maxW="800px">
+                                    {config.mision}
+                                </Text>
+                            </Box>
+                        )}
+                        {config.vision && (
+                            <Box textAlign="center">
+                                <Heading size="lg" color={primaryColor} mb={4}>
+                                    Visión
+                                </Heading>
+                                <Text fontSize="lg" color={textColor} maxW="800px">
+                                    {config.vision}
+                                </Text>
+                            </Box>
+                        )}
+                    </VStack>
+                </Box>
+            )}
 
             <Footer />
         </Box>

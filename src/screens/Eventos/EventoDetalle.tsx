@@ -16,15 +16,36 @@ import {
 } from "@chakra-ui/react";
 
 import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import ClientAxios from "@/config/axios";
 import NavBar from "@/components/ui/NavBar";
 import ImageUploaderEvento from "@/components/ui/ImageUploaderEvento";
+import { useThemeColors } from "@/hooks/useThemeColors";
+
+// --------------------------
+// Interfaces
+// --------------------------
+interface Evento {
+  nombre_evento: string;
+  descripcion: string;
+  contenidos: string;
+  objetivos: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  fecha_inicio_inscripcion: string;
+  fecha_fin_inscripcion: string;
+  requiere_nota: boolean;
+  nota_aprobacion: number | null;
+  requiere_asistencia: boolean;
+  asistencia_minima_pct: number | null;
+  cupo_maximo: number;
+  imagen_url?: string;
+}
 
 // --------------------------
 // Helper para fechas
 // --------------------------
-const formatDateForInput = (dateString: any) => {
+const formatDateForInput = (dateString: string | Date | null | undefined): string => {
   if (!dateString) return "";
   const d = new Date(dateString);
   return d.toISOString().slice(0, 10);
@@ -33,18 +54,19 @@ const formatDateForInput = (dateString: any) => {
 export default function EventoDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const colors = useThemeColors();
   
   // Obtener el rol del usuario para controlar la vista
   const roleName = localStorage.getItem("roleName");
 
-  const [evento, setEvento] = useState<any>(null);
+  const [evento, setEvento] = useState<Evento | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // ==========================================
-  // Cargar evento
+  // Cargar evento con useCallback
   // ==========================================
-  const fetchEvento = async () => {
+  const fetchEvento = useCallback(async () => {
     try {
       setLoading(true);
       const { data } = await ClientAxios.get(`/eventos/${id}`);
@@ -61,16 +83,18 @@ export default function EventoDetalle() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     if (id) fetchEvento();
-  }, [id]);
+  }, [id, fetchEvento]);
 
   // ==========================================
   // Guardar cambios
   // ==========================================
   const handleSave = async () => {
+    if (!evento) return;
+
     try {
       setSaving(true);
 
@@ -87,8 +111,9 @@ export default function EventoDetalle() {
       await ClientAxios.patch(`/eventos/${id}`, payload);
 
       alert("Cambios guardados correctamente");
-    } catch (error: any) {
-      alert(error.response?.data?.message || "Error al guardar cambios");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Error al guardar cambios";
+      alert(errorMessage);
     } finally {
       setSaving(false);
     }
@@ -98,29 +123,30 @@ export default function EventoDetalle() {
 
   if (loading || !evento) {
     return (
-      <Box bg="white" minH="100vh">
+      <Box bg={colors.background} minH="100vh">
         <NavBar />
         <Center h="70vh">
-          <Spinner size="xl" />
+          <Spinner size="xl" color={colors.primary} />
         </Center>
       </Box>
     );
   }
 
   return (
-    <Box bg="white" minH="100vh">
+    <Box bg={colors.background} minH="100vh">
       <NavBar />
       <Flex justify="center" px={4} pb={10}>
         <Box
           w="100%"
           maxW="850px"
           bg="white"
-          border="1px solid #ddd"
+          border="1px solid"
+          borderColor="gray.200"
           p={{ base: 6, md: 8 }}
           borderRadius="2xl"
           boxShadow="lg"
         >
-          <Heading size="xl" mb={8} textAlign="center" color="black">
+          <Heading size="xl" mb={8} textAlign="center" color={colors.primary}>
             Configuración del Evento
           </Heading>
 
@@ -137,12 +163,13 @@ export default function EventoDetalle() {
                 "https://cdn-icons-png.flaticon.com/512/6596/6596121.png"
               }
               alt="Imagen del evento"
-              border="2px solid #ccc"
+              border="2px solid"
+              borderColor={colors.primary}
             />
 
             <ImageUploaderEvento
               eventoId={id!}
-              onUpload={(url) => setEvento((prev: any) => ({ ...prev, imagen_url: url }))}
+              onUpload={(url) => setEvento((prev) => prev ? { ...prev, imagen_url: url } : null)}
             />
           </VStack>
 
@@ -152,10 +179,10 @@ export default function EventoDetalle() {
           <SimpleGrid columns={{ base: 1 }} gap={6}>
             <GridItem>
               <Field.Root mb={4}>
-                <Field.Label color="black">Nombre del evento</Field.Label>
+                <Field.Label color={colors.primary}>Nombre del evento</Field.Label>
                 <Input
                   bg="white"
-                  color="black"
+                  color="gray.800"
                   value={evento.nombre_evento}
                   onChange={(e) =>
                     setEvento({ ...evento, nombre_evento: e.target.value })
@@ -164,10 +191,10 @@ export default function EventoDetalle() {
               </Field.Root>
 
               <Field.Root mb={4}>
-                <Field.Label color="black">Descripción</Field.Label>
+                <Field.Label color={colors.primary}>Descripción</Field.Label>
                 <Textarea
                   bg="white"
-                  color="black"
+                  color="gray.800"
                   minH="110px"
                   value={evento.descripcion}
                   onChange={(e) =>
@@ -177,10 +204,10 @@ export default function EventoDetalle() {
               </Field.Root>
 
               <Field.Root mb={4}>
-                <Field.Label color="black">Contenidos</Field.Label>
+                <Field.Label color={colors.primary}>Contenidos</Field.Label>
                 <Textarea
                   bg="white"
-                  color="black"
+                  color="gray.800"
                   minH="110px"
                   value={evento.contenidos}
                   onChange={(e) =>
@@ -190,10 +217,10 @@ export default function EventoDetalle() {
               </Field.Root>
 
               <Field.Root mb={4}>
-                <Field.Label color="black">Objetivos</Field.Label>
+                <Field.Label color={colors.primary}>Objetivos</Field.Label>
                 <Textarea
                   bg="white"
-                  color="black"
+                  color="gray.800"
                   minH="110px"
                   value={evento.objetivos}
                   onChange={(e) =>
@@ -207,12 +234,12 @@ export default function EventoDetalle() {
                 FECHAS (INSCRIPCIÓN + EVENTO)
             ============================ */}
             <GridItem>
-              <Heading size="md" color="black" mb={4}>
+              <Heading size="md" color={colors.primary} mb={4}>
                 Fechas del evento
               </Heading>
 
               <Field.Root mb={3}>
-                <Field.Label color="black">Inicio del evento</Field.Label>
+                <Field.Label color={colors.primary}>Inicio del evento</Field.Label>
                 <Input
                   bg="white"
                   type="date"
@@ -224,7 +251,7 @@ export default function EventoDetalle() {
               </Field.Root>
 
               <Field.Root mb={3}>
-                <Field.Label color="black">Fin del evento</Field.Label>
+                <Field.Label color={colors.primary}>Fin del evento</Field.Label>
                 <Input
                   bg="white"
                   type="date"
@@ -235,12 +262,12 @@ export default function EventoDetalle() {
                 />
               </Field.Root>
 
-              <Heading size="md" color="black" mt={6} mb={4}>
+              <Heading size="md" color={colors.primary} mt={6} mb={4}>
                 Fechas de inscripción
               </Heading>
 
               <Field.Root mb={3}>
-                <Field.Label color="black">Inicio inscripciones</Field.Label>
+                <Field.Label color={colors.primary}>Inicio inscripciones</Field.Label>
                 <Input
                   bg="white"
                   type="date"
@@ -255,7 +282,7 @@ export default function EventoDetalle() {
               </Field.Root>
 
               <Field.Root mb={3}>
-                <Field.Label color="black">Fin inscripciones</Field.Label>
+                <Field.Label color={colors.primary}>Fin inscripciones</Field.Label>
                 <Input
                   bg="white"
                   type="date"
@@ -274,7 +301,7 @@ export default function EventoDetalle() {
                 REGLAS DE CERTIFICACIÓN
             ============================ */}
             <GridItem>
-              <Heading size="md" color="black" mb={3}>
+              <Heading size="md" color={colors.primary} mb={3}>
                 Reglas de certificación
               </Heading>
 
@@ -282,31 +309,31 @@ export default function EventoDetalle() {
               <Checkbox.Root
                 checked={!!evento.requiere_nota}
                 onCheckedChange={(checked) =>
-                  setEvento((prev: any) => ({
+                  setEvento((prev) => prev ? ({
                     ...prev,
                     requiere_nota: !!checked,
                     nota_aprobacion: checked ? prev.nota_aprobacion : null,
-                  }))
+                  }) : null)
                 }
                 mt={2}
               >
                 <Checkbox.HiddenInput />
                 <Checkbox.Control />
-                <Checkbox.Label color="black">Requiere nota</Checkbox.Label>
+                <Checkbox.Label color="gray.800">Requiere nota</Checkbox.Label>
               </Checkbox.Root>
 
               {evento.requiere_nota && (
                 <Field.Root mt={2}>
-                  <Field.Label color="black">Nota mínima</Field.Label>
+                  <Field.Label color={colors.primary}>Nota mínima</Field.Label>
                   <Input
                     bg="white"
                     type="number"
                     value={evento.nota_aprobacion ?? ""}
                     onChange={(e) =>
-                      setEvento((prev: any) => ({
+                      setEvento((prev) => prev ? ({
                         ...prev,
-                        nota_aprobacion: e.target.value,
-                      }))
+                        nota_aprobacion: Number(e.target.value),
+                      }) : null)
                     }
                   />
                 </Field.Root>
@@ -316,31 +343,31 @@ export default function EventoDetalle() {
               <Checkbox.Root
                 checked={!!evento.requiere_asistencia}
                 onCheckedChange={(checked) =>
-                  setEvento((prev: any) => ({
+                  setEvento((prev) => prev ? ({
                     ...prev,
                     requiere_asistencia: !!checked,
                     asistencia_minima_pct: checked ? prev.asistencia_minima_pct : null,
-                  }))
+                  }) : null)
                 }
                 mt={4}
               >
                 <Checkbox.HiddenInput />
                 <Checkbox.Control />
-                <Checkbox.Label color="black">Requiere asistencia</Checkbox.Label>
+                <Checkbox.Label color="gray.800">Requiere asistencia</Checkbox.Label>
               </Checkbox.Root>
 
               {evento.requiere_asistencia && (
                 <Field.Root mt={2}>
-                  <Field.Label color="black">Asistencia mínima (%)</Field.Label>
+                  <Field.Label color={colors.primary}>Asistencia mínima (%)</Field.Label>
                   <Input
                     bg="white"
                     type="number"
                     value={evento.asistencia_minima_pct ?? ""}
                     onChange={(e) =>
-                      setEvento((prev: any) => ({
+                      setEvento((prev) => prev ? ({
                         ...prev,
-                        asistencia_minima_pct: e.target.value,
-                      }))
+                        asistencia_minima_pct: Number(e.target.value),
+                      }) : null)
                     }
                   />
                 </Field.Root>
@@ -348,7 +375,7 @@ export default function EventoDetalle() {
 
               {/* CUPOS */}
               <Field.Root mt={4}>
-                <Field.Label color="black">Cupo máximo</Field.Label>
+                <Field.Label color={colors.primary}>Cupo máximo</Field.Label>
                 <Input
                   bg="white"
                   type="number"
@@ -356,7 +383,7 @@ export default function EventoDetalle() {
                   onChange={(e) =>
                     setEvento({
                       ...evento,
-                      cupo_maximo: e.target.value,
+                      cupo_maximo: Number(e.target.value),
                     })
                   }
                 />
@@ -380,16 +407,11 @@ export default function EventoDetalle() {
               Guardar cambios
             </Button>
 
-            {/* LOGICA DE VISIBILIDAD: 
-               Solo mostramos el botón "Configurar" si el usuario NO es administrador 
-               (es decir, es un usuario normal/encargado) o si se desea permitir explícitamente.
-               Según requerimiento: "si se ingresa como administrador... solo llegue hasta la pantalla de evento detalle".
-            */}
             {roleName !== "Administrador" && (
               <Button
-                bg="#0066FF"
+                bg={colors.accent}
                 color="white"
-                _hover={{ bg: "#0052d6" }}
+                _hover={{ bg: colors.accentHover }}
                 onClick={handleConfigurar}
                 size="lg"
                 flexGrow={1}
