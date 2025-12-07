@@ -1,7 +1,8 @@
 import ClientAxios from "@/config/axios";
-import { Colors } from "@/theme/Colors";
+import { useThemeColors } from "../../hooks/useThemeColors";
 import { Button, Flex, Text } from "@chakra-ui/react";
 import React, { useState } from "react";
+import { AxiosError } from "axios";
 
 interface UploaderProps {
   clienteSeguroId: string;
@@ -10,6 +11,7 @@ interface UploaderProps {
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
 const PdfUploader = ({ clienteSeguroId }: UploaderProps) => {
+  const colors = useThemeColors();
   const [files, setFiles] = useState<File[]>([]);
   const [uploadStatus, setUploadStatus] = useState({
     isUploading: false,
@@ -117,12 +119,13 @@ const PdfUploader = ({ clienteSeguroId }: UploaderProps) => {
 
       setUploadStatus({ isUploading: false, success: true });
       setFiles([]);
-    } catch (error: any) {
-      setErrorMsg(
-        typeof error === "string"
-          ? error
-          : error?.message || "Error inesperado al subir archivos"
-      );
+    } catch (error) {
+      const errorMessage = error instanceof AxiosError
+        ? error.response?.data?.message || "Error inesperado al subir archivos"
+        : error instanceof Error
+        ? error.message
+        : "Error inesperado al subir archivos";
+      setErrorMsg(errorMessage);
       setUploadStatus({ isUploading: false, success: false });
       setFiles([]);
     }
@@ -145,13 +148,14 @@ const PdfUploader = ({ clienteSeguroId }: UploaderProps) => {
             onChange={handleFileChange}
           />
 
-          <button
-            className="upload-btn"
-            style={{ color: "black" }}
+          <Button
+            bg={colors.primary}
+            color="white"
+            _hover={{ bg: colors.primaryDark }}
             onClick={() => document.getElementById("hiddenFileInput")?.click()}
           >
             Seleccionar archivo(s) PDF
-          </button>
+          </Button>
         </div>
       )}
 
@@ -181,9 +185,9 @@ const PdfUploader = ({ clienteSeguroId }: UploaderProps) => {
               </Text>
 
               <Button
-                bg={Colors.primaryColor}
+                bg={colors.primary}
                 color="white"
-                _hover={{ bg: Colors.hoverColor }}
+                _hover={{ bg: colors.primaryDark }}
                 onClick={() => handleRemove(index)}
                 size="xs"
                 ml={2}
@@ -198,9 +202,9 @@ const PdfUploader = ({ clienteSeguroId }: UploaderProps) => {
           ))}
 
           <Button
-            bg={Colors.primaryColor}
+            bg={colors.primary}
             color="white"
-            _hover={{ bg: Colors.hoverColor }}
+            _hover={{ bg: colors.primaryDark }}
             loadingText="Enviando"
             loading={isUploading}
             onClick={async () => {
@@ -208,7 +212,7 @@ const PdfUploader = ({ clienteSeguroId }: UploaderProps) => {
               try {
                 await handleUpload();
                 await new Promise((resolve) => setTimeout(resolve, 1000));
-              } catch (error) {
+              } catch {
                 // ya manejado en handleUpload
               } finally {
                 setIsUploading(false);

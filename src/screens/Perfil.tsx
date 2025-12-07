@@ -5,7 +5,7 @@ import {
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import ClientAxios from "@/config/axios";
-import { Colors } from "@/theme/Colors";
+import { useThemeColors } from "../hooks/useThemeColors";
 import NavBar from "@/components/ui/NavBar";
 import GenericSelect from "@/components/ui/select";
 import ImageUploader from "@/components/ui/imageUploader";
@@ -46,6 +46,7 @@ const NO_PERTENECE_VALUE = "NONE";
 const opcionNoPertenece = { label: "No pertenece", value: NO_PERTENECE_VALUE };
 
 export default function Perfil() {
+    const colors = useThemeColors();
     const [usuario, setUsuario] = useState<Usuario | null>(null);
     const [loading, setLoading] = useState(true);
     const [isEditing, setIsEditing] = useState(false);
@@ -182,16 +183,16 @@ export default function Perfil() {
 
     if (loading) {
         return (
-            <Box bg={Colors.pageBgColor} minH="100vh">
+            <Box bg={colors.background} minH="100vh">
                 <NavBar />
-                <Center h="50vh"><Spinner size="xl" color={Colors.primaryColor} /></Center>
+                <Center h="50vh"><Spinner size="xl" color={colors.primary} /></Center>
             </Box>
         );
     }
 
     if (error || !usuario) {
         return (
-            <Box bg={Colors.pageBgColor} minH="100vh" p={8}>
+            <Box bg={colors.background} minH="100vh" p={8}>
                 <NavBar />
                 <Alert.Root status="error">{error || "No se encontró el usuario."}</Alert.Root>
                 <Button mt={4} onClick={() => navigate("/Home")}>Volver a Inicio</Button>
@@ -200,18 +201,18 @@ export default function Perfil() {
     }
 
     return (
-        <Box bg={Colors.pageBgColor} minH="100vh">
+        <Box bg={colors.background} minH="100vh">
             <NavBar />
             <Flex justify="center" px={4} pb={10}>
                 <Box
                     w="100%"
                     maxW="900px"
-                    bg={Colors.cardBgColor || "white"}
+                    bg="white"
                     p={{ base: 6, md: 8 }}
                     borderRadius="2xl"
                     boxShadow="xl"
                 >
-                    <Heading size="xl" mb={8} color={Colors.labelColor} textAlign="center" _dark={{ color: Colors.labelColor }}>
+                    <Heading size="xl" mb={8} color={colors.primary} textAlign="center">
                         Mi Perfil
                     </Heading>
 
@@ -225,53 +226,50 @@ export default function Perfil() {
                                 objectFit="cover"
                                 src={usuario.archivo_foto_perfil || "https://static.vecteezy.com/system/resources/thumbnails/009/292/244/small/default-avatar-icon-of-social-media-user-vector.jpg"}
                                 alt="Foto Perfil"
-                                textAlign=""
                                 border="2px solid"
-                                borderColor={Colors.primaryColor}
+                                borderColor={colors.primary}
                                 mb={4}
                             />
                             <ImageUploader usuarioId={usuario.id_usuario} />
                         </VStack>
 
-                        {/* Columna Derecha: Formulario */}
                         <VStack flex={2} padding={4} align="stretch">
                             <HStack padding={4}>
                                 <Field.Root flex={1}>
-                                    <Field.Label _dark={{ color: Colors.labelColor }}>Cédula</Field.Label>
-                                    <Input value={usuario.cedula} disabled bg="gray.100" color="black" _dark={{ bg: "gray.100", color: "black" }} />
+                                    <Field.Label color={colors.primary}>Cédula</Field.Label>
+                                    <Input value={usuario.cedula} disabled bg="gray.100" color="black" />
                                 </Field.Root>
                                 <Field.Root flex={1}>
-                                    <Field.Label _dark={{ color: Colors.labelColor }}>Correo</Field.Label>
+                                    <Field.Label color={colors.primary}>Correo</Field.Label>
                                     <Input
                                         name="email"
                                         value={usuario.email}
                                         onChange={handleChange}
                                         disabled={!isEditing}
                                         color="black"
-                                        _dark={{ color: "black", bg: "white" }}
                                     />
                                 </Field.Root>
                             </HStack>
 
                             <HStack padding={4}>
                                 <Field.Root flex={1}>
-                                    <Field.Label _dark={{ color: Colors.labelColor }}>Nombre</Field.Label>
-                                    <Input name="nombres" value={usuario.nombres} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
+                                    <Field.Label color={colors.primary}>Nombre</Field.Label>
+                                    <Input name="nombres" value={usuario.nombres} onChange={handleChange} disabled={!isEditing} color="black" />
                                 </Field.Root>
                                 <Field.Root flex={1}>
-                                    <Field.Label _dark={{ color: Colors.labelColor }}>Apellido</Field.Label>
-                                    <Input name="apellidos" value={usuario.apellidos} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
+                                    <Field.Label color={colors.primary}>Apellido</Field.Label>
+                                    <Input name="apellidos" value={usuario.apellidos} onChange={handleChange} disabled={!isEditing} color="black" />
                                 </Field.Root>
                             </HStack>
 
                             <Field.Root>
-                                <Field.Label _dark={{ color: Colors.labelColor }}>Dirección</Field.Label>
-                                <Input name="direccion" value={usuario.direccion || ""} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
+                                <Field.Label color={colors.primary}>Dirección</Field.Label>
+                                <Input name="direccion" value={usuario.direccion || ""} onChange={handleChange} disabled={!isEditing} color="black" />
                             </Field.Root>
 
                             <Field.Root>
-                                <Field.Label _dark={{ color: Colors.labelColor }}>Teléfono</Field.Label>
-                                <Input name="telefono" value={usuario.telefono || ""} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
+                                <Field.Label color={colors.primary}>Teléfono</Field.Label>
+                                <Input name="telefono" value={usuario.telefono || ""} onChange={handleChange} disabled={!isEditing} color="black" />
                             </Field.Root>
 
                             {/* 4. Renderizado Condicional de Facultad */}
@@ -311,25 +309,24 @@ export default function Perfil() {
                                 </Field.Root>
                             )}
 
-                            {/* Botones */}
                             <HStack justify="flex-end" padding={4} mt={6}>
-                                <Button variant="ghost" onClick={() => navigate(-1)} color="black" _dark={{ color: "black" }} _hover={{ bg: "colorPalette.600" }} >
+                                <Button variant="ghost" onClick={() => navigate(-1)} color="black" _hover={{ bg: "gray.100" }} >
                                     Atrás
                                 </Button>
                                 {!isEditing ? (
                                     <Button
-                                        bg={Colors.primaryColor}
+                                        bg={colors.primary}
                                         color="white"
-                                        _hover={{ bg: Colors.hoverColor }}
+                                        _hover={{ bg: colors.primaryDark }}
                                         onClick={() => setIsEditing(true)}
                                     >
                                         Editar
                                     </Button>
                                 ) : (
                                     <Button
-                                        bg={Colors.primaryColor}
+                                        bg={colors.primary}
                                         color="white"
-                                        _hover={{ bg: Colors.hoverColor }}
+                                        _hover={{ bg: colors.primaryDark }}
                                         onClick={handleSave}
                                     >
                                         Guardar

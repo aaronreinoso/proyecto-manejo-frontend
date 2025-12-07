@@ -25,15 +25,15 @@ import {
   FaTrash,
 } from "react-icons/fa";
 import ClientAxios from "@/config/axios";
-import { Colors } from "@/theme/Colors";
 import NavBar from "@/components/ui/NavBar";
 import { toaster } from "@/components/ui/toaster";
 import { generarCertificadoPDF } from "@/utils/pdfBuilder";
+import { useConfig } from "@/context/ConfigContext";
 
 // Componentes personalizados
 import AsistenciaTab from "../Eventos/tabs/AsistenciaTab";
 import NotasTab from "../Eventos/tabs/NotasTab";
-import PdfUploader from "@/components/ui/pdfUploader"; // Usamos PdfUploader como base para materiales
+import PdfUploader from "@/components/ui/pdfUploader";
 
 // --- Interfaces ---
 interface Material {
@@ -61,7 +61,7 @@ interface EventoData {
 }
 
 export default function AulaVirtual() {
-  // Obtenemos parámetros de la URL
+  const { config } = useConfig();
   const { idEvento, idInscripcion } = useParams();
   const location = useLocation();
 
@@ -69,9 +69,10 @@ export default function AulaVirtual() {
   const [materiales, setMateriales] = useState<Material[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- Lógica de Roles basada en la URL y permisos ---
-  // Si la ruta contiene "/Docente/", activamos modo docente.
-  // También verificamos si es Administrador por seguridad.
+  // Colores dinámicos desde la configuración
+  const primaryColor = config?.color_primario || "#800000";
+  const accentColor = config?.color_acento || "#cc0000";
+
   const roleName = localStorage.getItem("roleName");
   const isUrlDocente = location.pathname.includes("/Docente/");
   
@@ -81,16 +82,12 @@ export default function AulaVirtual() {
     roleName === "Docente" || 
     roleName === "Profesor";
 
-  // --- 1. Cargar Datos Iniciales ---
   const loadData = async () => {
     if (!idEvento) return;
     
     try {
-      // Carga paralela para mejor rendimiento
       const [resEvento, resMateriales] = await Promise.all([
         ClientAxios.get(`/eventos/${idEvento}`),
-        // Ajusta este endpoint según tu backend real para obtener materiales
-        // Si no existe, usa un array vacío temporalmente
         ClientAxios.get(`/material-evento?evento=${idEvento}`).catch(() => ({ data: [] })), 
       ]);
       
@@ -110,23 +107,22 @@ export default function AulaVirtual() {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idEvento]);
 
-  // --- 2. Lógica de Eliminación de Material (Solo Docente) ---
   const handleDeleteMaterial = async (id: string) => {
     if (!window.confirm("¿Estás seguro de eliminar este archivo?")) return;
 
     try {
       await ClientAxios.delete(`/material-evento/${id}`);
       toaster.create({ description: "Archivo eliminado correctamente", type: "success" });
-      loadData(); // Recargar lista
+      loadData();
     } catch (error) {
       console.error(error);
       toaster.create({ description: "No se pudo eliminar el archivo", type: "error" });
     }
   };
 
-  // --- 3. Lógica para Generar Certificado (Solo Estudiante) ---
   const handleGenerarCertificado = async () => {
     if (!idInscripcion) {
       toaster.create({
@@ -150,26 +146,27 @@ export default function AulaVirtual() {
           duration: 6000,
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error certificado:", error);
-      const msg = error.response?.data?.message || "Error validando requisitos.";
+      const err = error as { response?: { data?: { message?: string } } };
+      const msg = err.response?.data?.message || "Error validando requisitos.";
       toaster.create({ description: msg, type: "error" });
     }
   };
 
   if (loading)
     return (
-      <Box bg={Colors.pageBgColor} minH="100vh">
+      <Box bg="white" minH="100vh">
         <NavBar />
         <Center h="80vh">
-          <Spinner size="xl" color={Colors.primaryColor} />
+          <Spinner size="xl" color={primaryColor} />
         </Center>
       </Box>
     );
 
   if (!evento)
     return (
-      <Box bg={Colors.pageBgColor} minH="100vh">
+      <Box bg="white" minH="100vh">
         <NavBar />
         <Center h="80vh">
           <Heading>Evento no encontrado</Heading>
@@ -178,7 +175,7 @@ export default function AulaVirtual() {
     );
 
   return (
-    <Box bg={Colors.pageBgColor} minH="100vh">
+    <Box bg="white" minH="100vh">
       <NavBar />
 
       {/* --- CABECERA DEL CURSO --- */}
@@ -200,7 +197,7 @@ export default function AulaVirtual() {
                 {isDocente && <Badge colorPalette="purple" fontSize="sm">MODO DOCENTE</Badge>}
             </HStack>
             
-            <Heading size="2xl" color={Colors.primaryColor} lineHeight="shorter">
+            <Heading size="2xl" color={primaryColor} lineHeight="shorter">
               {evento.nombre_evento}
             </Heading>
             <Text fontSize="lg" color="gray.600" maxW="800px">
@@ -227,11 +224,10 @@ export default function AulaVirtual() {
           
           {/* BARRA DE PESTAÑAS */}
           <Tabs.List mb={6} bg="white" p={1} borderRadius="lg" boxShadow="sm">
-            <Tabs.Trigger value="contenidos" flex={1} _selected={{ color: Colors.primaryColor, borderColor: Colors.primaryColor, fontWeight: "bold" }}>
+            <Tabs.Trigger value="contenidos" flex={1} _selected={{ color: primaryColor, borderColor: primaryColor, fontWeight: "bold" }}>
               <Icon as={FaChalkboardTeacher} mr={2} /> Contenidos y Recursos
             </Tabs.Trigger>
 
-            {/* Pestañas SOLO para Docente */}
             {isDocente && (
               <>
                 <Tabs.Trigger value="asistencia" flex={1}>Gestionar Asistencia</Tabs.Trigger>
@@ -239,19 +235,17 @@ export default function AulaVirtual() {
               </>
             )}
 
-            {/* Pestaña SOLO para Estudiante */}
             {!isDocente && idInscripcion && (
-              <Tabs.Trigger value="certificado" flex={1} _selected={{ color: Colors.primaryColor, fontWeight: "bold" }}>
+              <Tabs.Trigger value="certificado" flex={1} _selected={{ color: primaryColor, fontWeight: "bold" }}>
                 <Icon as={FaFilePdf} mr={2} /> Certificado
               </Tabs.Trigger>
             )}
           </Tabs.List>
 
-          {/* --- PESTAÑA 1: CONTENIDOS Y RECURSOS (Común) --- */}
+          {/* --- PESTAÑA 1: CONTENIDOS Y RECURSOS --- */}
           <Tabs.Content value="contenidos">
             <SimpleGrid columns={{ base: 1, lg: 3 }} gap={6}>
               
-              {/* Columna Izquierda: Temario */}
               <Box gridColumn={{ lg: "span 2" }}>
                 <Card.Root bg="white" shadow="sm" borderRadius="lg" overflow="hidden">
                   <Card.Header bg="gray.50" borderBottom="1px solid" borderColor="gray.100">
@@ -274,7 +268,6 @@ export default function AulaVirtual() {
                 </Card.Root>
               </Box>
 
-              {/* Columna Derecha: Recursos Descargables */}
               <Box>
                 <Card.Root bg="white" shadow="sm" borderRadius="lg" h="100%">
                   <Card.Header bg="gray.50" borderBottom="1px solid" borderColor="gray.100">
@@ -284,13 +277,9 @@ export default function AulaVirtual() {
                   <Card.Body p={4}>
                     <VStack align="stretch" gap={4}>
                       
-                      {/* Componente de Subida (Solo Docente) */}
                       {isDocente && (
                         <Box p={4} border="1px dashed" borderColor="gray.300" borderRadius="md" bg="gray.50">
                             <Text fontSize="sm" mb={2} fontWeight="bold" color="gray.600">Subir nuevo material:</Text>
-                            {/* Reutilizamos PdfUploader adaptado. 
-                                Nota: Asegúrate de que PdfUploader pueda recibir un callback 'onUploadSuccess' 
-                                o modifícalo para que lo haga y así recargar la lista. */}
                             <PdfUploader clienteSeguroId={idEvento!} /> 
                             <Button size="xs" variant="ghost" onClick={loadData} mt={2} w="full">Refrescar Lista</Button>
                         </Box>
@@ -300,7 +289,6 @@ export default function AulaVirtual() {
                         Archivos Disponibles ({materiales.length})
                       </Text>
 
-                      {/* Lista de Archivos */}
                       {materiales.length > 0 ? (
                         materiales.map((mat) => (
                           <Flex
@@ -310,7 +298,7 @@ export default function AulaVirtual() {
                             borderColor="gray.200"
                             borderRadius="md"
                             bg="white"
-                            _hover={{ borderColor: Colors.primaryColor, shadow: "sm" }}
+                            _hover={{ borderColor: primaryColor, shadow: "sm" }}
                             transition="all 0.2s"
                             justify="space-between"
                             align="center"
@@ -325,14 +313,12 @@ export default function AulaVirtual() {
                             </VStack>
 
                             <HStack gap={1}>
-                              {/* Descargar */}
                               <a href={mat.archivo_url} target="_blank" rel="noreferrer" download>
                                 <IconButton aria-label="Descargar" variant="ghost" colorPalette="blue" size="sm">
                                   <FaDownload />
                                 </IconButton>
                               </a>
 
-                              {/* Eliminar (Solo Docente) */}
                               {isDocente && (
                                 <IconButton
                                   aria-label="Eliminar"
@@ -359,7 +345,6 @@ export default function AulaVirtual() {
             </SimpleGrid>
           </Tabs.Content>
 
-          {/* --- PESTAÑAS DE GESTIÓN (DOCENTE) --- */}
           {isDocente && (
             <>
               <Tabs.Content value="asistencia">
@@ -375,11 +360,10 @@ export default function AulaVirtual() {
             </>
           )}
 
-          {/* --- PESTAÑA CERTIFICADO (ESTUDIANTE) --- */}
           {!isDocente && idInscripcion && (
             <Tabs.Content value="certificado">
               <Center py={16} flexDirection="column" bg="white" borderRadius="xl" shadow="sm" border="1px solid" borderColor="gray.100">
-                <Icon as={FaFilePdf} boxSize="50px" color={Colors.primaryColor} mb={4} opacity={0.8} />
+                <Icon as={FaFilePdf} boxSize="50px" color={primaryColor} mb={4} opacity={0.8} />
                 <Heading size="lg" mb={2} color="gray.700">Certificado de Aprobación</Heading>
                 
                 <Text mb={8} textAlign="center" color="gray.500" maxW="600px" px={4}>
@@ -390,11 +374,11 @@ export default function AulaVirtual() {
 
                 <Button
                   size="xl"
-                  bg={Colors.primaryColor}
+                  bg={primaryColor}
                   color="white"
                   px={8} h="56px"
                   fontSize="lg" fontWeight="bold" rounded="full"
-                  _hover={{ bg: Colors.hoverColor, transform: "translateY(-2px)", shadow: "lg" }}
+                  _hover={{ bg: accentColor, transform: "translateY(-2px)", shadow: "lg" }}
                   transition="all 0.2s"
                   onClick={handleGenerarCertificado}
                 >

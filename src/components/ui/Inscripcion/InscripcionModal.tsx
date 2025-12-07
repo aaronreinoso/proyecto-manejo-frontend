@@ -5,8 +5,8 @@ import {
 import { FaCheckCircle, FaPaypal, FaCreditCard } from "react-icons/fa";
 import ClientAxios from "@/config/axios";
 import { toaster } from "@/components/ui/toaster";
-import { Colors } from "@/theme/Colors";
 import GenericDialog from "@/components/ui/dialog";
+import { useConfig } from "@/context/ConfigContext";
 
 interface Evento {
   id_evento: string;
@@ -29,16 +29,21 @@ interface Props {
 }
 
 export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess }: Props) => {
+  const { config } = useConfig();
   const [step, setStep] = useState<"INFO" | "PAGO" | "EXITO">("INFO");
   const [loading, setLoading] = useState(false);
   const [formasPago, setFormasPago] = useState<FormaPago[]>([]);
+
+  // Colores dinámicos desde la configuración
+  const primaryColor = config?.color_primario || "#800000";
+  const accentColor = config?.color_acento || "#cc0000";
 
   // Cargar formas de pago al abrir el modal
   useEffect(() => {
     if (isOpen) {
         ClientAxios.get("/forma-pago")
             .then(res => {
-                console.log("Formas de pago cargadas:", res.data); // DEPURA AQUÍ
+                console.log("Formas de pago cargadas:", res.data);
                 setFormasPago(res.data);
             })
             .catch(err => console.error("Error cargando formas de pago", err));
@@ -63,13 +68,14 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
         localStorage.setItem("temp_inscripcion_id", data.id_inscripcion);
         setStep("PAGO");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error(error);
-        if (error.response?.data?.message?.includes("Ya estás inscrito")) {
+        const err = error as { response?: { data?: { message?: string } } };
+        if (err.response?.data?.message?.includes("Ya estás inscrito")) {
              toaster.create({ title: "Aviso", description: "Ya te encuentras inscrito en este evento.", type: "info" });
              onClose();
         } else {
-             toaster.create({ title: "Error", description: error.response?.data?.message || "No se pudo inscribir", type: "error" });
+             toaster.create({ title: "Error", description: err.response?.data?.message || "No se pudo inscribir", type: "error" });
         }
     } finally {
       setLoading(false);
@@ -84,15 +90,14 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
 
     setLoading(true);
     const inscripcionId = localStorage.getItem("temp_inscripcion_id");
-    // Seleccionamos el primer ID disponible y eliminamos posibles espacios en blanco
     const formaPagoId = formasPago[0].id_forma_pago.trim(); 
     
-    console.log("Enviando pago con:", { inscripcionId, formaPagoId }); // DEPURA AQUÍ
+    console.log("Enviando pago con:", { inscripcionId, formaPagoId });
 
     try {
       await ClientAxios.post("/pago/simular", {
         id_inscripcion: inscripcionId,
-        id_forma_pago: formaPagoId, // ID limpio
+        id_forma_pago: formaPagoId,
         monto: Number(evento.costo),
         fecha_pago: new Date().toISOString(),
         estado_pago: "APROBADO",
@@ -100,8 +105,9 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
       });
       
       setStep("EXITO");
-    } catch (error: any) {
-        const mensaje = error.response?.data?.message || "Error procesando pago";
+    } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string | string[] } } };
+        const mensaje = err.response?.data?.message || "Error procesando pago";
         toaster.create({ 
             title: "Error en el pago", 
             description: Array.isArray(mensaje) ? mensaje.join(', ') : mensaje, 
@@ -120,15 +126,15 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
           <Box p={4} bg="gray.50" borderRadius="md" border="1px solid" borderColor="gray.200">
             <HStack justify="space-between">
               <Text fontWeight="bold">Costo de inscripción:</Text>
-              <Text fontSize="xl" color={evento.es_gratuito ? "green.500" : Colors.primaryColor} fontWeight="bold">
+              <Text fontSize="xl" color={evento.es_gratuito ? "green.500" : primaryColor} fontWeight="bold">
                 {evento.es_gratuito ? "GRATIS" : `$${evento.costo}`}
               </Text>
             </HStack>
           </Box>
           <Button 
-            bg={Colors.primaryColor} 
+            bg={primaryColor} 
             color="white" 
-            _hover={{ bg: Colors.hoverColor }}
+            _hover={{ bg: accentColor }}
             onClick={handleInscribirse} 
             loading={loading}
             width="full"
@@ -142,25 +148,47 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
     if (step === "PAGO") {
       return (
         <VStack gap={6} py={4}>
-           <Heading size="md" color="blue.600">Pasarela de Pago</Heading>
+           <Heading size="md" color={accentColor}>Pasarela de Pago</Heading>
            <Text fontSize="sm" color="gray.500">Selecciona un método de pago:</Text>
            
            {formasPago.length === 0 ? (
              <Text color="red.500">Error: No hay formas de pago disponibles.</Text>
            ) : (
              <HStack gap={4} w="full" justify="center">
-               <Button variant="outline" h="auto" py={4} flexDirection="column" gap={2} onClick={handleSimularPago} disabled={loading} w="100px">
+               <Button 
+                 variant="outline" 
+                 h="auto" 
+                 py={4} 
+                 flexDirection="column" 
+                 gap={2} 
+                 onClick={handleSimularPago} 
+                 disabled={loading} 
+                 w="100px"
+                 borderColor={primaryColor}
+                 _hover={{ bg: "gray.50" }}
+               >
                   <Icon as={FaPaypal} boxSize="2em" color="#003087" />
                   <Text fontSize="xs">Pagar</Text>
                </Button>
-               <Button variant="outline" h="auto" py={4} flexDirection="column" gap={2} onClick={handleSimularPago} disabled={loading} w="100px">
+               <Button 
+                 variant="outline" 
+                 h="auto" 
+                 py={4} 
+                 flexDirection="column" 
+                 gap={2} 
+                 onClick={handleSimularPago} 
+                 disabled={loading} 
+                 w="100px"
+                 borderColor={primaryColor}
+                 _hover={{ bg: "gray.50" }}
+               >
                   <Icon as={FaCreditCard} boxSize="2em" color="gray.600" />
                   <Text fontSize="xs">Tarjeta</Text>
                </Button>
              </HStack>
            )}
 
-           {loading && <Spinner size="sm" />}
+           {loading && <Spinner size="sm" color={primaryColor} />}
         </VStack>
       );
     }
@@ -173,7 +201,14 @@ export const InscripcionModal = ({ isOpen, onClose, evento, usuarioId, onSuccess
                 <Text textAlign="center" color="gray.600">
                     Ya eres parte del evento.
                 </Text>
-                <Button bg={Colors.primaryColor} color="white" onClick={() => { onClose(); onSuccess(); }}>Finalizar</Button>
+                <Button 
+                  bg={primaryColor} 
+                  color="white" 
+                  _hover={{ bg: accentColor }}
+                  onClick={() => { onClose(); onSuccess(); }}
+                >
+                  Finalizar
+                </Button>
             </VStack>
         )
     }

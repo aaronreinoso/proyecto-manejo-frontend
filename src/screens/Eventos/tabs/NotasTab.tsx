@@ -12,8 +12,8 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import ClientAxios from "@/config/axios";
-import { Colors } from "@/theme/Colors";
-import { toaster } from "@/components/ui/toaster"; // Usamos tu componente toaster
+import { toaster } from "@/components/ui/toaster";
+import { useConfig } from "@/context/ConfigContext";
 
 // --- Interfaces ---
 
@@ -35,13 +35,12 @@ interface Nota {
     id_inscripcion: string;
   };
   registrado_por: {
-    id_evento_personal: string; // UUID
+    id_evento_personal: string;
   };
 }
 
-// Interfaz para buscar al profesor en el staff
 interface Personal {
-  id_evento_personal: string; // UUID
+  id_evento_personal: string;
   usuario: {
     id_usuario: string;
   };
@@ -51,24 +50,27 @@ interface FilaNota {
   id_inscripcion: string;
   nombre_completo: string;
   id_nota: string | null;
-  nota_final: number | string; // string temporalmente mientras se escribe
+  nota_final: number | string;
   aprobado: boolean;
   observaciones: string;
 }
 
 export default function NotasTab({ id }: { id: string }) {
+  const { config } = useConfig();
   const [filas, setFilas] = useState<FilaNota[]>([]);
   const [loading, setLoading] = useState(true);
   const [registradorId, setRegistradorId] = useState<string | null>(null);
-  const [notaMinima, setNotaMinima] = useState<number>(70); // Valor por defecto 70 si no se configura
+  const [notaMinima, setNotaMinima] = useState<number>(70);
 
-  // ID del usuario actual (logueado)
+  // Colores dinámicos desde la configuración
+  const primaryColor = config?.color_primario || "#800000";
+  const accentColor = config?.color_acento || "#cc0000";
+
   const currentUserId = localStorage.getItem("userId");
 
   const loadData = async () => {
     setLoading(true);
     try {
-      // 1. Obtenemos Evento (para nota mínima), Personal (para ID registrador), Inscripciones y Notas
       const [resEvento, resPersonal, resInscripciones, resNotas] =
         await Promise.all([
           ClientAxios.get(`/eventos/${id}`),
@@ -77,13 +79,11 @@ export default function NotasTab({ id }: { id: string }) {
           ClientAxios.get(`/nota?evento=${id}`),
         ]);
 
-      // Configurar Nota Mínima del evento
       const minNota = resEvento.data.nota_aprobacion;
       if (minNota !== undefined && minNota !== null) {
         setNotaMinima(Number(minNota));
       }
 
-      // Buscar ID del Personal (Profesor Logueado)
       const personal: Personal[] = resPersonal.data;
       const miRegistro = personal.find(
         (p) => p.usuario.id_usuario === currentUserId
@@ -99,7 +99,6 @@ export default function NotasTab({ id }: { id: string }) {
         });
       }
 
-      // Procesar filas
       const inscripciones: Inscripcion[] = resInscripciones.data;
       const notas: Nota[] = resNotas.data;
 
@@ -121,7 +120,7 @@ export default function NotasTab({ id }: { id: string }) {
       });
 
       setFilas(filasCombinadas);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error al cargar datos:", error);
       toaster.create({
         description: "Error al cargar los datos de notas.",
@@ -134,23 +133,21 @@ export default function NotasTab({ id }: { id: string }) {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // Manejador inteligente de cambios
   const handleInputChange = (
     id_inscripcion: string,
     campo: keyof FilaNota,
-    valor: any
+    valor: string | number | boolean
   ) => {
     setFilas((filasActuales) =>
       filasActuales.map((f) => {
         if (f.id_inscripcion === id_inscripcion) {
           const nuevaFila = { ...f, [campo]: valor };
 
-          // LÓGICA AUTOMÁTICA: Si cambia la nota, recalculamos 'aprobado'
           if (campo === "nota_final") {
             const notaNumerica = Number(valor);
-            // Si es un número válido, comparamos con la nota mínima
             if (!isNaN(notaNumerica)) {
               nuevaFila.aprobado = notaNumerica >= notaMinima;
             }
@@ -164,7 +161,6 @@ export default function NotasTab({ id }: { id: string }) {
   };
 
   const handleGuardarFila = async (fila: FilaNota) => {
-    // Validación de seguridad: ID del registrador
     if (!registradorId) {
       toaster.create({
         description: "No estás asignado como personal para calificar.",
@@ -173,7 +169,6 @@ export default function NotasTab({ id }: { id: string }) {
       return;
     }
 
-    // Validación de nota
     const notaValor = Number(fila.nota_final);
     if (notaValor < 0 || notaValor > 100) {
       toaster.create({
@@ -189,21 +184,18 @@ export default function NotasTab({ id }: { id: string }) {
         nota_final: notaValor,
         aprobado: fila.aprobado,
         observaciones: fila.observaciones,
-        id_registrado_por: registradorId, // UUID Correcto
+        id_registrado_por: registradorId,
       };
 
       let response;
       if (fila.id_nota) {
-        // Actualizar
         response = await ClientAxios.patch(`/nota/${fila.id_nota}`, dto);
         toaster.create({
           description: `Nota actualizada correctamente.`,
-          type: "success", // En Chakra v3 a veces es "success" o "info" según el tema
+          type: "success",
         });
       } else {
-        // Crear
         response = await ClientAxios.post("/nota", dto);
-        // Actualizar ID en la fila para evitar duplicados si se guarda de nuevo
         handleInputChange(
           fila.id_inscripcion,
           "id_nota",
@@ -215,10 +207,10 @@ export default function NotasTab({ id }: { id: string }) {
           type: "success",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      const msg = error.response?.data?.message || "Error desconocido";
-      // Si es array de errores (class-validator), mostramos el primero
+      const err = error as { response?: { data?: { message?: string | string[] } } };
+      const msg = err.response?.data?.message || "Error desconocido";
       const descripcion = Array.isArray(msg) ? msg[0] : msg;
 
       toaster.create({
@@ -231,7 +223,7 @@ export default function NotasTab({ id }: { id: string }) {
   if (loading) {
     return (
       <Center p={10}>
-        <Spinner size="xl" color={Colors.primaryColor} />
+        <Spinner size="xl" color={primaryColor} />
       </Center>
     );
   }
@@ -239,7 +231,7 @@ export default function NotasTab({ id }: { id: string }) {
   return (
     <Box>
       <HStack justify="space-between" mb={4}>
-        <Text fontSize="lg" fontWeight="bold" mb={2} color={Colors.labelColor}>
+        <Text fontSize="lg" fontWeight="bold" color="gray.700">
           Registro de Notas
         </Text>
         <Badge colorPalette="blue" variant="subtle" size="lg">
@@ -278,17 +270,14 @@ export default function NotasTab({ id }: { id: string }) {
                     )
                   }
                   w="100px"
-                  borderColor={Colors.inputBorder}
+                  borderColor="gray.300"
                 />
               </Table.Cell>
 
               <Table.Cell>
-                {/* Checkbox deshabilitado para que sea solo lectura automática, 
-                    o habilitado si quieres permitir override manual. 
-                    Lo dejo "readOnly" visualmente para forzar la lógica automática. */}
                 <Checkbox.Root
                   checked={fila.aprobado}
-                  disabled={true} // Bloqueado porque es automático según la nota
+                  disabled={true}
                   colorPalette="teal"
                 >
                   <Checkbox.Control />
@@ -310,18 +299,18 @@ export default function NotasTab({ id }: { id: string }) {
                     )
                   }
                   placeholder="Opcional"
-                  borderColor={Colors.inputBorder}
+                  borderColor="gray.300"
                 />
               </Table.Cell>
 
               <Table.Cell>
                 <Button
                   size="sm"
-                  bg={Colors.primaryColor}
+                  bg={primaryColor}
                   color="white"
-                  _hover={{ bg: Colors.hoverColor }}
+                  _hover={{ bg: accentColor }}
                   onClick={() => handleGuardarFila(fila)}
-                  disabled={!registradorId} // Deshabilitar si no hay permisos
+                  disabled={!registradorId}
                 >
                   Guardar
                 </Button>

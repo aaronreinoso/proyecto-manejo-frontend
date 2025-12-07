@@ -14,23 +14,12 @@ import {
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { FaEllipsisV, FaCheck, FaBan, FaPlay, FaStop, FaLock } from "react-icons/fa";
+import { FaEllipsisV, FaCheck, FaBan, FaPlay, FaLock } from "react-icons/fa";
 import ClientAxios from "@/config/axios";
 import NavBar from "@/components/ui/NavBar";
 import { toaster } from "@/components/ui/toaster";
-
-// --- Colores ---
-const UniversityColors = {
-  wine: "#800000",
-  darkWine: "#600000",
-  lightWine: "#F5E6E8",
-  white: "#FFFFFF",
-  black: "#1A1A1A",
-  lightGray: "#F8F9FA",
-  mediumGray: "#E2E8F0",
-  textSecondary: "#64748B",
-  borderColor: "#CBD5E0",
-};
+import { useThemeColors } from "@/hooks/useThemeColors";
+import { AxiosError } from "axios";
 
 // --- Interfaces ---
 interface TipoEvento {
@@ -51,6 +40,7 @@ interface Evento {
 
 export default function GestionEventos() {
   const navigate = useNavigate();
+  const colors = useThemeColors();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -76,7 +66,6 @@ export default function GestionEventos() {
   // --- Cambiar Estado ---
   const handleChangeEstado = async (id: string, nuevoEstado: string) => {
     try {
-      // Llamamos al endpoint PATCH genérico para actualizar el campo 'estado'
       await ClientAxios.patch(`/eventos/${id}`, { estado: nuevoEstado });
       
       toaster.create({ 
@@ -85,13 +74,15 @@ export default function GestionEventos() {
         type: "success" 
       });
       
-      // Recargamos para ver el cambio reflejado
       fetchEventos();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error al cambiar estado:", error);
+      const errorMessage = error instanceof AxiosError 
+        ? error.response?.data?.message || "No se pudo cambiar el estado"
+        : "No se pudo cambiar el estado";
       toaster.create({ 
         title: "Error", 
-        description: error.response?.data?.message || "No se pudo cambiar el estado", 
+        description: errorMessage, 
         type: "error" 
       });
     }
@@ -107,17 +98,17 @@ export default function GestionEventos() {
   // --- Colores de Estado ---
   const getEstadoColor = (estado: string) => {
     switch(estado) {
-      case 'Abierto': return 'green';           // Inscripciones abiertas
-      case 'En_Curso': return 'blue';           // Evento sucediendo
-      case 'Finalizado': return 'gray';         // Evento terminó
-      case 'INSCRIPCION_CERRADA': return 'orange'; // Cerrado pero no iniciado
-      case 'Cancelado': return 'red';           // Cancelado
-      default: return 'yellow';                 // Borrador
+      case 'Abierto': return 'green';
+      case 'En_Curso': return 'blue';
+      case 'Finalizado': return 'gray';
+      case 'INSCRIPCION_CERRADA': return 'orange';
+      case 'Cancelado': return 'red';
+      default: return 'yellow';
     }
   };
 
   return (
-    <Box bg={UniversityColors.lightGray} minH="100vh">
+    <Box bg={colors.background} minH="100vh">
       <NavBar />
 
       <Box py={6} px={{ base: 4, md: 8 }}>
@@ -132,22 +123,22 @@ export default function GestionEventos() {
             direction={{ base: "column", md: "row" }}
           >
             <Box>
-              <Heading size="2xl" color={UniversityColors.black} fontWeight="700" mb={2}>
+              <Heading size="2xl" color={colors.primary} fontWeight="700" mb={2}>
                 Gestión de Eventos
               </Heading>
-              <Text color={UniversityColors.textSecondary} fontSize="md">
+              <Text color="gray.600" fontSize="md">
                 {eventosFiltrados.length} eventos registrados
               </Text>
             </Box>
 
             <Button
-              bg={UniversityColors.wine}
-              color={UniversityColors.white}
+              bg={colors.primary}
+              color="white"
               onClick={() => navigate("/CrearEvento")}
               size="lg"
               fontWeight="600"
               px={8}
-              _hover={{ bg: UniversityColors.darkWine, transform: "translateY(-1px)", boxShadow: "lg" }}
+              _hover={{ bg: colors.primaryDark, transform: "translateY(-1px)", boxShadow: "lg" }}
             >
               Crear Evento
             </Button>
@@ -159,45 +150,45 @@ export default function GestionEventos() {
               placeholder="Buscar por nombre, tipo o estado..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              bg={UniversityColors.white}
-              borderColor={UniversityColors.borderColor}
+              bg="white"
+              borderColor="gray.300"
               size="lg"
-              _focus={{ borderColor: UniversityColors.wine, boxShadow: `0 0 0 1px ${UniversityColors.wine}` }}
-              color={UniversityColors.black}
+              _focus={{ borderColor: colors.primary, boxShadow: `0 0 0 1px ${colors.primary}` }}
+              color="gray.800"
             />
           </Box>
 
           {/* Tabla de Eventos */}
           <Box
-            bg={UniversityColors.white}
+            bg="white"
             borderRadius="xl"
             overflow="hidden"
             boxShadow="sm"
             border="1px solid"
-            borderColor={UniversityColors.borderColor}
+            borderColor="gray.200"
           >
             {loading ? (
               <Flex justify="center" align="center" py={16}>
-                <Text fontSize="lg" color={UniversityColors.textSecondary}>Cargando eventos...</Text>
+                <Text fontSize="lg" color="gray.600">Cargando eventos...</Text>
               </Flex>
             ) : (
               <Box overflowX="auto">
                 <Table.Root size="md">
                   <Table.Header>
-                    <Table.Row bg={UniversityColors.lightGray}>
+                    <Table.Row bg="gray.50">
                       {["Nombre", "Encargado", "Tipo", "Estado", "Acciones"].map((col) => (
-                        <Table.ColumnHeader key={col} color={UniversityColors.black} fontWeight="700">
+                        <Table.ColumnHeader key={col} color={colors.primary} fontWeight="700">
                           {col}
                         </Table.ColumnHeader>
                       ))}
                     </Table.Row>
                   </Table.Header>
 
-                  <Table.Body bg={UniversityColors.white}>
+                  <Table.Body bg="white">
                     {eventosFiltrados.length === 0 ? (
                       <Table.Row>
                         <Table.Cell colSpan={5} py={12} textAlign="center">
-                           <Text color={UniversityColors.textSecondary}>No se encontraron eventos.</Text>
+                           <Text color="gray.600">No se encontraron eventos.</Text>
                         </Table.Cell>
                       </Table.Row>
                     ) : (
@@ -205,7 +196,7 @@ export default function GestionEventos() {
                         <Table.Row key={evento.id_evento} _hover={{ bg: "gray.50" }}>
                           
                           <Table.Cell py={4} px={6}>
-                            <Text fontWeight="600" color={UniversityColors.black}>
+                            <Text fontWeight="600" color="gray.900">
                               {evento.nombre_evento}
                             </Text>
                           </Table.Cell>
@@ -234,9 +225,9 @@ export default function GestionEventos() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  borderColor={UniversityColors.wine}
-                                  color={UniversityColors.wine}
-                                  _hover={{ bg: UniversityColors.lightWine }}
+                                  borderColor={colors.primary}
+                                  color={colors.primary}
+                                  _hover={{ bg: `${colors.primary}15` }}
                                   onClick={() => navigate(`/Evento/${evento.id_evento}`)}
                                 >
                                   Detalle
@@ -278,7 +269,7 @@ export default function GestionEventos() {
                                         </MenuItem>
                                     )}
 
-                                    {/* Opción para Cancelar (siempre visible excepto si ya está cancelado/finalizado) */}
+                                    {/* Opción para Cancelar */}
                                     {evento.estado !== 'Cancelado' && evento.estado !== 'Finalizado' && (
                                         <MenuItem 
                                             value="cancelar" 
@@ -294,10 +285,10 @@ export default function GestionEventos() {
                                         </MenuItem>
                                     )}
                                     
-                                    {/* Opción para reabrir si se canceló por error (opcional) */}
+                                    {/* Opción para reabrir si se canceló */}
                                     {evento.estado === 'Cancelado' && (
                                          <MenuItem value="borrador" onClick={() => handleChangeEstado(evento.id_evento, 'Borrador')} gap={2}>
-                                            <Box as={FaStop} /> Volver a Borrador
+                                            <Box as={FaCheck} /> Volver a Borrador
                                         </MenuItem>
                                     )}
 

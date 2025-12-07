@@ -1,13 +1,14 @@
 import NavBar from "@/components/ui/NavBar";
 import ListUsuarios from "@/components/ui/Usuarios/listUsuarios";
-import { Colors } from "@/theme/Colors";
+import { useThemeColors } from "../hooks/useThemeColors";
 import { Box } from "@chakra-ui/react";
 
 const GestionUsuarios = () => {
+  const colors = useThemeColors();
+  
   return (
-    
-    <Box bg={Colors.pageBgColor} minH="100vh">
-     <NavBar />
+    <Box bg={colors.background} minH="100vh">
+      <NavBar />
       <ListUsuarios />
     </Box>
   );
