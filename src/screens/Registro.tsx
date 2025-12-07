@@ -2,9 +2,9 @@ import ClientAxios from '@/config/axios';
 import { VStack } from "@chakra-ui/react";
 import {
     Box, Button, Field, Fieldset, Flex, Heading, Image, Input,
-    Text, Link as ChakraLink, Alert
+    Text, Link as ChakraLink, Alert, createListCollection, Select, Portal
 } from "@chakra-ui/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { AxiosError } from 'axios';
 import { useColorModeValue } from "@/components/ui/color-mode";
@@ -13,14 +13,27 @@ import { useColorModeValue } from "@/components/ui/color-mode";
 const PRIMARY_UTA_RED = "#800000";
 const ACCENT_UTA_RED = "#cc0000";
 const UTA_DARK_BLUE = "#0C2B5B";
+const BLANCO = "#FFFFFF";
 
 // 🖼️ Fondo
 const BACKGROUND_IMAGE_URL = '/src/img/fondoLogin.jpg';
 const OVERLAY_GRADIENT = "linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6))";
 
+// --- INTERFACES ---
 interface Rol {
     id_rol: string;
     nombre_rol: string;
+}
+
+interface Facultad {
+    id_facultad: string;
+    nombre_facultad: string;
+}
+
+interface Carrera {
+    id_carrera: string;
+    nombre_carrera: string;
+    facultad: Facultad;
 }
 
 const Registro = () => {
@@ -39,6 +52,13 @@ const Registro = () => {
     const [fecha_nacimiento, setFechaNacimiento] = useState("");
 
     const [id_rol_usuario, setIdRolUsuario] = useState("");
+    
+    // Estados para lógica académica
+    const [facultades, setFacultades] = useState<Facultad[]>([]);
+    const [carreras, setCarreras] = useState<Carrera[]>([]);
+    const [selectedFacultad, setSelectedFacultad] = useState<string[]>([]); // Array para Select de Chakra
+    const [selectedCarrera, setSelectedCarrera] = useState<string[]>([]);   // Array para Select de Chakra
+
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
 
@@ -53,36 +73,89 @@ const Registro = () => {
     const inputText = useColorModeValue("gray.800", "white");
     const headingColor = useColorModeValue(UTA_DARK_BLUE, "white");
     const linkTextColor = useColorModeValue("gray.700", "gray.300");
+    
+    const dropdownBg = useColorModeValue("white", "gray.800");
+    const hoverItemBg = useColorModeValue("gray.100", "gray.700");
 
     // ───────────────────────────────────────────────
-    // CARGAR ROL 'Usuario'
+    // CARGAR DATOS INICIALES
     // ───────────────────────────────────────────────
 
     useEffect(() => {
-        const fetchRolUsuario = async () => {
+        const fetchData = async () => {
             try {
-                const { data } = await ClientAxios.get<Rol[]>('/rol');
-                const rolUsuario = data.find(r => r.nombre_rol === 'Usuario');
+                const [rolesRes, facultadesRes, carrerasRes] = await Promise.all([
+                    ClientAxios.get<Rol[]>('/rol'),
+                    ClientAxios.get<Facultad[]>('/facultades'),
+                    ClientAxios.get<Carrera[]>('/carrera')
+                ]);
 
+                const rolUsuario = rolesRes.data.find(r => r.nombre_rol === 'Usuario');
                 if (rolUsuario) {
                     setIdRolUsuario(rolUsuario.id_rol);
                 } else {
                     setError("No se encontró el rol 'Usuario'.");
                 }
 
+                setFacultades(facultadesRes.data);
+                setCarreras(carrerasRes.data);
+
             } catch (e: unknown) {
-                let message = "Error al obtener rol de usuario.";
+                let message = "Error al cargar datos del sistema.";
                 if (e instanceof AxiosError) {
                     message = e.response?.data?.message || message;
                 }
                 setError(message);
             }
         };
-        fetchRolUsuario();
+        fetchData();
     }, []);
 
     // ───────────────────────────────────────────────
-    // REGISTRO
+    // LÓGICA DE COLECCIONES (Select Chakra)
+    // ───────────────────────────────────────────────
+
+    const facultadesCollection = useMemo(() => {
+        return createListCollection({
+            items: facultades.map(f => ({ label: f.nombre_facultad, value: f.id_facultad }))
+        });
+    }, [facultades]);
+
+    // Filtramos las carreras, EXCLUYENDO "TODO" de la lista visual para que el usuario no la seleccione manualmente
+    // (Opcional: Si quieres que "TODO" sea invisible en el dropdown, usa el filter extra)
+    const carrerasCollection = useMemo(() => {
+        const items: Array<{ label: string; value: string }> = selectedFacultad[0]
+            ? carreras
+                .filter(c => c.facultad.id_facultad === selectedFacultad[0])
+                // .filter(c => c.nombre_carrera !== "TODO") // Descomenta si quieres ocultar "TODO" de la lista visual
+                .map(c => ({ label: c.nombre_carrera, value: c.id_carrera }))
+            : [];
+        
+        return createListCollection({ items });
+    }, [selectedFacultad, carreras]);
+
+    // ───────────────────────────────────────────────
+    // LÓGICA DE NEGOCIO
+    // ───────────────────────────────────────────────
+
+    const isUtaEmail = useMemo(() => {
+        return email.trim().toLowerCase().endsWith("@uta.edu.ec");
+    }, [email]);
+
+    useEffect(() => {
+        if (!isUtaEmail) {
+            setSelectedFacultad([]);
+            setSelectedCarrera([]);
+        }
+    }, [isUtaEmail]);
+
+    useEffect(() => {
+        setSelectedCarrera([]);
+    }, [selectedFacultad]);
+
+
+    // ───────────────────────────────────────────────
+    // 🚀 SUBMIT (LÓGICA ACTUALIZADA)
     // ───────────────────────────────────────────────
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -90,9 +163,43 @@ const Registro = () => {
         setError(null);
         setSuccess(null);
 
+        // 1. Validación básica de campos
         if (!nombres || !apellidos || !cedula || !email || !password || !fecha_nacimiento) {
-            setError("Todos los campos son obligatorios.");
+            setError("Todos los campos básicos son obligatorios.");
             return;
+        }
+
+        let idCarreraFinal: string | null = null;
+
+        // 2. Lógica específica para @uta.edu.ec
+        if (isUtaEmail) {
+            // A) VALIDACIÓN: Facultad Obligatoria
+            if (selectedFacultad.length === 0) {
+                setError("Al usar un correo institucional, debe seleccionar su Facultad.");
+                return;
+            }
+
+            const facultadId = selectedFacultad[0];
+
+            // B) DETERMINAR CARRERA
+            if (selectedCarrera.length > 0) {
+                // Caso: Usuario seleccionó una carrera específica (Estudiante)
+                idCarreraFinal = selectedCarrera[0];
+            } else {
+                // Caso: Usuario NO seleccionó carrera -> Buscar carrera "TODO" (Docente)
+                const carreraTodo = carreras.find(c => 
+                    c.facultad.id_facultad === facultadId && 
+                    c.nombre_carrera === "TODO"
+                );
+
+                if (carreraTodo) {
+                    idCarreraFinal = carreraTodo.id_carrera;
+                } else {
+                    // Error de seguridad por si la BD no tiene la carrera "TODO" creada
+                    setError("Error interno: No se encontró la configuración de carrera (TODO) para esta facultad.");
+                    return;
+                }
+            }
         }
 
         try {
@@ -105,6 +212,7 @@ const Registro = () => {
                 fecha_nacimiento,
                 id_rol: id_rol_usuario,
                 perfil_completo: false,
+                id_carrera: idCarreraFinal // Enviamos el ID calculado (Específico, TODO, o null)
             });
 
             setSuccess("¡Registro exitoso! Serás redirigido.");
@@ -130,6 +238,7 @@ const Registro = () => {
             align="center"
             justify="center"
             px={4}
+            py={8}
             backgroundImage={`${OVERLAY_GRADIENT}, url(${BACKGROUND_IMAGE_URL})`}
             backgroundSize="cover"
             backgroundPosition="center"
@@ -172,7 +281,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
                                 />
                             </Field.Root>
 
@@ -186,7 +295,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
                                 />
                             </Field.Root>
 
@@ -201,7 +310,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
                                 />
                             </Field.Root>
 
@@ -215,7 +324,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
                                 />
                             </Field.Root>
 
@@ -225,11 +334,12 @@ const Registro = () => {
                                 <Input
                                     type="email"
                                     value={email}
+                                    placeholder="ejemplo@uta.edu.ec"
                                     onChange={(e) => setEmail(e.target.value)}
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
                                 />
                             </Field.Root>
 
@@ -243,9 +353,99 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
                                 />
                             </Field.Root>
+
+                            {/* 🎓 SECCIÓN ACADÉMICA */}
+                            {isUtaEmail && (
+                                <Box 
+                                    p={4} 
+                                    bg={useColorModeValue("red.50", "whiteAlpha.50")}
+                                    borderRadius="md" 
+                                    borderLeft="4px solid" 
+                                    borderColor={PRIMARY_UTA_RED}
+                                    animation="fadeIn 0.5s"
+                                >
+                                    <Text fontSize="sm" fontWeight="bold" color={PRIMARY_UTA_RED} mb={3}>
+                                        Información Institucional
+                                    </Text>
+                                    
+                                    <VStack gap={4}>
+                                        {/* Facultad Dropdown */}
+                                        <Field.Root>
+                                            <Field.Label color={labelColor} fontSize="sm">Facultad *</Field.Label>
+                                            <Select.Root 
+                                                collection={facultadesCollection}
+                                                value={selectedFacultad}
+                                                onValueChange={(e) => setSelectedFacultad(e.value)}
+                                            >
+                                                <Select.Trigger 
+                                                    bg={inputBg}
+                                                    borderColor={inputBorder}
+                                                    color={inputText}
+                                                    _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
+                                                >
+                                                    <Select.ValueText placeholder="Selecciona tu facultad" />
+                                                </Select.Trigger>
+                                                <Portal>
+                                                    <Select.Positioner>
+                                                        <Select.Content bg={dropdownBg} borderColor={inputBorder} color={inputText}>
+                                                            {facultadesCollection.items.map((item) => (
+                                                                <Select.Item 
+                                                                    key={item.value} 
+                                                                    item={item}
+                                                                    _hover={{ bg: hoverItemBg }}
+                                                                    _selected={{ bg: "red.50", color: PRIMARY_UTA_RED }}
+                                                                >
+                                                                    {item.label}
+                                                                </Select.Item>
+                                                            ))}
+                                                        </Select.Content>
+                                                    </Select.Positioner>
+                                                </Portal>
+                                            </Select.Root>
+                                        </Field.Root>
+
+                                        {/* Carrera Dropdown */}
+                                        {selectedFacultad.length > 0 && (
+                                            <Field.Root animation="fadeIn 0.5s">
+                                                <Field.Label color={labelColor} fontSize="sm">Carrera (Solo Estudiantes)</Field.Label>
+                                                <Select.Root 
+                                                    collection={carrerasCollection}
+                                                    value={selectedCarrera}
+                                                    onValueChange={(e) => setSelectedCarrera(e.value)}
+                                                >
+                                                    <Select.Trigger 
+                                                        bg={inputBg}
+                                                        borderColor={inputBorder}
+                                                        color={inputText}
+                                                        _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
+                                                    >
+                                                        <Select.ValueText placeholder="Selecciona tu carrera (Opcional si eres Docente)" />
+                                                    </Select.Trigger>
+                                                    <Portal>
+                                                        <Select.Positioner>
+                                                            <Select.Content bg={dropdownBg} borderColor={inputBorder} color={inputText}>
+                                                                {carrerasCollection.items.map((item) => (
+                                                                    <Select.Item 
+                                                                        key={item.value} 
+                                                                        item={item}
+                                                                        _hover={{ bg: hoverItemBg }}
+                                                                        _selected={{ bg: "red.50", color: PRIMARY_UTA_RED }}
+                                                                    >
+                                                                        {item.label}
+                                                                    </Select.Item>
+                                                                ))}
+                                                            </Select.Content>
+                                                        </Select.Positioner>
+                                                    </Portal>
+                                                </Select.Root>
+                                            </Field.Root>
+                                        )}
+                                    </VStack>
+                                </Box>
+                            )}
 
                             {/* Alertas */}
                             {error && <Alert.Root status="error">{error}</Alert.Root>}

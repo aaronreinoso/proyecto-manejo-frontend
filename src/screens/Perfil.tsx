@@ -10,7 +10,12 @@ import NavBar from "@/components/ui/NavBar";
 import GenericSelect from "@/components/ui/select";
 import ImageUploader from "@/components/ui/imageUploader";
 import { AxiosError } from "axios";
-//import { GiWhiteBook } from "react-icons/gi";
+
+// 1. Definimos la interfaz para el Tipo de Participante
+interface TipoParticipante {
+    id_tipo_participante: string;
+    nombre_tipo: string; // "ESTUDIANTE", "DOCENTE", "EXTERNO"
+}
 
 interface Facultad {
     id_facultad: string;
@@ -21,6 +26,8 @@ interface Carrera {
     nombre_carrera: string;
     facultad: Facultad;
 }
+
+// 2. Actualizamos la interfaz Usuario para incluir tipo_participante
 interface Usuario {
     id_usuario: string;
     nombres: string;
@@ -32,7 +39,9 @@ interface Usuario {
     carrera?: Carrera | { id_carrera: string } | null;
     archivo_foto_perfil?: string;
     rol: { id_rol: string; nombre_rol: string };
+    tipo_participante?: TipoParticipante; // <--- Nuevo campo
 }
+
 const NO_PERTENECE_VALUE = "NONE";
 const opcionNoPertenece = { label: "No pertenece", value: NO_PERTENECE_VALUE };
 
@@ -43,19 +52,17 @@ export default function Perfil() {
     const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
 
-    // --- NUEVOS ESTADOS PARA COMBOBOX DEPENDIENTES ---
-    const [roleName, setRoleName] = useState<string | null>(null); // <-- NUEVO
-    const [facultades, setFacultades] = useState<Facultad[]>([]); // <-- NUEVO
-    const [allCarreras, setAllCarreras] = useState<Carrera[]>([]); // <-- NUEVO
-    const [filteredCarreras, setFilteredCarreras] = useState<Carrera[]>([]); // <-- NUEVO
-    const [selectedFacultadId, setSelectedFacultadId] = useState<string>(""); // <-- NUEVO
+    const [roleName, setRoleName] = useState<string | null>(null);
+    const [facultades, setFacultades] = useState<Facultad[]>([]);
+    const [allCarreras, setAllCarreras] = useState<Carrera[]>([]);
+    const [filteredCarreras, setFilteredCarreras] = useState<Carrera[]>([]);
+    const [selectedFacultadId, setSelectedFacultadId] = useState<string>("");
 
-    // --- LÓGICA DE CARGA DE DATOS (ACTUALIZADA) ---
     useEffect(() => {
         const loadData = async () => {
             const usuarioId = localStorage.getItem("userId");
-            const storedRoleName = localStorage.getItem("roleName"); // <-- NUEVO
-            setRoleName(storedRoleName); // <-- NUEVO
+            const storedRoleName = localStorage.getItem("roleName");
+            setRoleName(storedRoleName);
 
             if (!usuarioId) {
                 setLoading(false);
@@ -67,17 +74,17 @@ export default function Perfil() {
                 setLoading(true);
                 setError(null);
 
-                // Cargar todos los datos en paralelo
                 const [resUsuario, resFacultades, resCarreras] = await Promise.all([
                     ClientAxios.get(`/usuario/${usuarioId}`),
-                    ClientAxios.get(`/facultades`), // <-- NUEVO: Asume este endpoint
-                    ClientAxios.get(`/carrera`)   // Asume que trae todas las carreras
+                    ClientAxios.get(`/facultades`),
+                    ClientAxios.get(`/carrera`)
                 ]);
 
                 const usuarioData: Usuario = resUsuario.data;
                 setUsuario(usuarioData);
                 setFacultades(resFacultades.data);
                 setAllCarreras(resCarreras.data);
+                
                 if (usuarioData.carrera && "facultad" in usuarioData.carrera) {
                     const userFacultadId = usuarioData.carrera.facultad.id_facultad;
                     setSelectedFacultadId(userFacultadId);
@@ -100,17 +107,13 @@ export default function Perfil() {
         loadData();
     }, []);
 
-    // --- NUEVOS MANEJADORES PARA COMBOBOX DEPENDIENTES ---
     const handleFacultadChange = (facultadId: string) => {
         setSelectedFacultadId(facultadId);
-
-        // Limpia la carrera seleccionada
         setUsuario(prev => (prev ? { ...prev, carrera: undefined } : null));
 
         if (facultadId === NO_PERTENECE_VALUE || !facultadId) {
             setFilteredCarreras([]);
         } else {
-            // Filtra las carreras que pertenecen a la facultad seleccionada
             const carrerasFiltradas = allCarreras.filter(
                 (c) => c.facultad.id_facultad === facultadId
             );
@@ -127,7 +130,6 @@ export default function Perfil() {
         }
     };
 
-    // --- MANEJADOR DE GUARDAR (ACTUALIZADO) ---
     const handleSave = async () => {
         if (!usuario) return;
 
@@ -150,23 +152,33 @@ export default function Perfil() {
             }
             setIsEditing(false);
         } catch (err: unknown) {
-        // Aquí manejamos el error sin usar "any"
-        if (err instanceof AxiosError) {
-            setError(err.response?.data?.message || "Error al guardar.");
-        } else if (err instanceof Error) {
-            setError(err.message);
-        } else {
-            setError("Error desconocido al guardar.");
+            if (err instanceof AxiosError) {
+                setError(err.response?.data?.message || "Error al guardar.");
+            } else if (err instanceof Error) {
+                setError(err.message);
+            } else {
+                setError("Error desconocido al guardar.");
+            }
         }
-    }
-};
+    };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         setUsuario(prev => (prev ? { ...prev, [name]: value } : null));
     };
 
-    const canEditCareer = isEditing && !usuario?.carrera?.id_carrera; // <-- NUEVO
+    const canEditCareer = isEditing && !usuario?.carrera?.id_carrera;
+
+    // 3. Lógica de Visualización basada en el tipo de participante
+    const tipoParticipante = usuario?.tipo_participante?.nombre_tipo; // "ESTUDIANTE", "DOCENTE", "EXTERNO"
+
+    // REGLAS:
+    // - Si es DOCENTE: Muestra Facultad (oculta Carrera).
+    // - Si es ESTUDIANTE: Muestra Facultad y Carrera.
+    // - Si es EXTERNO (o Admin): No muestra ninguno.
+    
+    const showFacultad = (tipoParticipante === 'DOCENTE' || tipoParticipante === 'ESTUDIANTE') && roleName !== 'Administrador';
+    const showCarrera = (tipoParticipante === 'ESTUDIANTE') && roleName !== 'Administrador';
 
     if (loading) {
         return (
@@ -262,13 +274,12 @@ export default function Perfil() {
                                 <Input name="telefono" value={usuario.telefono || ""} onChange={handleChange} disabled={!isEditing} color="black" _dark={{ color: "black", bg: "white" }} />
                             </Field.Root>
 
-                            {/* --- RENDERIZADO CONDICIONAL (REQ 1) --- */}
-                            {roleName !== "Administrador" && (
-                                <>
-                                    <Field.Root>
-                                        <Field.Label _dark={{ color: Colors.labelColor }}>Facultad</Field.Label>
-                                        <Box w="100%" _dark={{ bg: "white", borderRadius: "md", padding: 0 }}>
-                                          <GenericSelect
+                            {/* 4. Renderizado Condicional de Facultad */}
+                            {showFacultad && (
+                                <Field.Root>
+                                    <Field.Label _dark={{ color: Colors.labelColor }}>Facultad</Field.Label>
+                                    <Box w="100%" _dark={{ bg: "white", borderRadius: "md", padding: 0 }}>
+                                        <GenericSelect
                                             items={[
                                                 opcionNoPertenece,
                                                 ...facultades.map(f => ({ label: f.nombre_facultad, value: f.id_facultad }))
@@ -277,26 +288,27 @@ export default function Perfil() {
                                             onChange={handleFacultadChange}
                                             placeholder="Selecciona una facultad"
                                             disabled={!canEditCareer}
-                                          />
-                                        </Box>
-                                    </Field.Root>
+                                        />
+                                    </Box>
+                                </Field.Root>
+                            )}
 
-                                    <Field.Root>
-                                        <Field.Label _dark={{ color: Colors.labelColor }}>Carrera</Field.Label>
-                                        <Box w="100%" _dark={{ bg: "white", borderRadius: "md", padding: 0 }}>
-                                          <GenericSelect
+                            {/* 5. Renderizado Condicional de Carrera */}
+                            {showCarrera && (
+                                <Field.Root>
+                                    <Field.Label _dark={{ color: Colors.labelColor }}>Carrera</Field.Label>
+                                    <Box w="100%" _dark={{ bg: "white", borderRadius: "md", padding: 0 }}>
+                                        <GenericSelect
                                             items={[
                                                 ...filteredCarreras.map(c => ({ label: c.nombre_carrera, value: c.id_carrera }))
                                             ]}
                                             value={usuario.carrera?.id_carrera || ""}
                                             onChange={handleCarreraChange}
                                             placeholder="Selecciona una carrera"
-                                            // Deshabilitado si no puede editar O si no hay facultad seleccionada
-                                            disabled={!canEditCareer || !selectedFacultadId || selectedFacultadId === NO_PERTENECE_VALUE} // <-- NUEVO (REQ 3)
-                                          />
-                                        </Box>
-                                    </Field.Root>
-                                </>
+                                            disabled={!canEditCareer || !selectedFacultadId || selectedFacultadId === NO_PERTENECE_VALUE}
+                                        />
+                                    </Box>
+                                </Field.Root>
                             )}
 
                             {/* Botones */}
