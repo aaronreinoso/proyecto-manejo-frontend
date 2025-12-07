@@ -11,6 +11,12 @@ import GenericSelect from "@/components/ui/select";
 import ImageUploader from "@/components/ui/imageUploader";
 import { AxiosError } from "axios";
 
+// 1. Definimos la interfaz para el Tipo de Participante
+interface TipoParticipante {
+    id_tipo_participante: string;
+    nombre_tipo: string; // "ESTUDIANTE", "DOCENTE", "EXTERNO"
+}
+
 interface Facultad {
     id_facultad: string;
     nombre_facultad: string;
@@ -20,6 +26,8 @@ interface Carrera {
     nombre_carrera: string;
     facultad: Facultad;
 }
+
+// 2. Actualizamos la interfaz Usuario para incluir tipo_participante
 interface Usuario {
     id_usuario: string;
     nombres: string;
@@ -31,7 +39,9 @@ interface Usuario {
     carrera?: Carrera | { id_carrera: string } | null;
     archivo_foto_perfil?: string;
     rol: { id_rol: string; nombre_rol: string };
+    tipo_participante?: TipoParticipante; // <--- Nuevo campo
 }
+
 const NO_PERTENECE_VALUE = "NONE";
 const opcionNoPertenece = { label: "No pertenece", value: NO_PERTENECE_VALUE };
 
@@ -75,6 +85,7 @@ export default function Perfil() {
                 setUsuario(usuarioData);
                 setFacultades(resFacultades.data);
                 setAllCarreras(resCarreras.data);
+                
                 if (usuarioData.carrera && "facultad" in usuarioData.carrera) {
                     const userFacultadId = usuarioData.carrera.facultad.id_facultad;
                     setSelectedFacultadId(userFacultadId);
@@ -158,6 +169,17 @@ export default function Perfil() {
     };
 
     const canEditCareer = isEditing && !usuario?.carrera?.id_carrera;
+
+    // 3. Lógica de Visualización basada en el tipo de participante
+    const tipoParticipante = usuario?.tipo_participante?.nombre_tipo; // "ESTUDIANTE", "DOCENTE", "EXTERNO"
+
+    // REGLAS:
+    // - Si es DOCENTE: Muestra Facultad (oculta Carrera).
+    // - Si es ESTUDIANTE: Muestra Facultad y Carrera.
+    // - Si es EXTERNO (o Admin): No muestra ninguno.
+    
+    const showFacultad = (tipoParticipante === 'DOCENTE' || tipoParticipante === 'ESTUDIANTE') && roleName !== 'Administrador';
+    const showCarrera = (tipoParticipante === 'ESTUDIANTE') && roleName !== 'Administrador';
 
     if (loading) {
         return (
@@ -250,12 +272,12 @@ export default function Perfil() {
                                 <Input name="telefono" value={usuario.telefono || ""} onChange={handleChange} disabled={!isEditing} color="black" />
                             </Field.Root>
 
-                            {roleName !== "Administrador" && (
-                                <>
-                                    <Field.Root>
-                                        <Field.Label color={colors.primary}>Facultad</Field.Label>
-                                        <Box w="100%">
-                                          <GenericSelect
+                            {/* 4. Renderizado Condicional de Facultad */}
+                            {showFacultad && (
+                                <Field.Root>
+                                    <Field.Label _dark={{ color: Colors.labelColor }}>Facultad</Field.Label>
+                                    <Box w="100%" _dark={{ bg: "white", borderRadius: "md", padding: 0 }}>
+                                        <GenericSelect
                                             items={[
                                                 opcionNoPertenece,
                                                 ...facultades.map(f => ({ label: f.nombre_facultad, value: f.id_facultad }))
@@ -264,14 +286,17 @@ export default function Perfil() {
                                             onChange={handleFacultadChange}
                                             placeholder="Selecciona una facultad"
                                             disabled={!canEditCareer}
-                                          />
-                                        </Box>
-                                    </Field.Root>
+                                        />
+                                    </Box>
+                                </Field.Root>
+                            )}
 
-                                    <Field.Root>
-                                        <Field.Label color={colors.primary}>Carrera</Field.Label>
-                                        <Box w="100%">
-                                          <GenericSelect
+                            {/* 5. Renderizado Condicional de Carrera */}
+                            {showCarrera && (
+                                <Field.Root>
+                                    <Field.Label _dark={{ color: Colors.labelColor }}>Carrera</Field.Label>
+                                    <Box w="100%" _dark={{ bg: "white", borderRadius: "md", padding: 0 }}>
+                                        <GenericSelect
                                             items={[
                                                 ...filteredCarreras.map(c => ({ label: c.nombre_carrera, value: c.id_carrera }))
                                             ]}
@@ -279,10 +304,9 @@ export default function Perfil() {
                                             onChange={handleCarreraChange}
                                             placeholder="Selecciona una carrera"
                                             disabled={!canEditCareer || !selectedFacultadId || selectedFacultadId === NO_PERTENECE_VALUE}
-                                          />
-                                        </Box>
-                                    </Field.Root>
-                                </>
+                                        />
+                                    </Box>
+                                </Field.Root>
                             )}
 
                             <HStack justify="flex-end" padding={4} mt={6}>
