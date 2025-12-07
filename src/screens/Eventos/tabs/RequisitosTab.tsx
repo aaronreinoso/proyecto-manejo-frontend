@@ -9,20 +9,7 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useState, type ChangeEvent } from "react";
 import ClientAxios from "@/config/axios";
-
-// 🎨 Paleta institucional
-const UniversityColors = {
-  wine: "#800000",
-  darkWine: "#600000",
-  lightWine: "#F5E6E8",
-  white: "#FFFFFF",
-  black: "#1A1A1A",
-  gray: "#666666",
-  lightGray: "#F7FAFC",
-  border: "#E2E8F0",
-  red: "#DC2626",
-  darkRed: "#B91C1C",
-};
+import { useThemeColors } from "../../../hooks/useThemeColors";
 
 // Interfaces
 interface Requerimiento {
@@ -36,6 +23,7 @@ interface RequerimientoAsignado {
 }
 
 export default function RequisitosTab({ id }: { id: string }) {
+  const colors = useThemeColors();
   const [requisitos, setRequisitos] = useState<RequerimientoAsignado[]>([]);
   const [catalogo, setCatalogo] = useState<Requerimiento[]>([]);
   const [idReq, setIdReq] = useState("");
@@ -71,7 +59,7 @@ export default function RequisitosTab({ id }: { id: string }) {
         id_requerimiento: idReq,
       });
       load();
-    }  catch (error: unknown) {
+    } catch (error: unknown) {
       const err = error as { message?: string };
       alert(`Error al agregar: ${err?.message || "Error desconocido"}`);
     }
@@ -97,20 +85,18 @@ export default function RequisitosTab({ id }: { id: string }) {
           🔹 SECCIÓN: Agregar requisito
       ======================================================= */}
       <Box
-        bg={UniversityColors.white}
+        bg="white"
         border="1px solid"
-        borderColor={UniversityColors.border}
+        borderColor="gray.200"
         borderRadius="xl"
         p={6}
         boxShadow="sm"
-        _dark={{ bg: UniversityColors.white, borderColor: UniversityColors.border }}
       >
         <Heading
           size="xl"
           mb={4}
-          color={UniversityColors.wine}
+          color={colors.primary}
           fontWeight="bold"
-          _dark={{ color: UniversityColors.wine }}
         >
           Agregar Requisito
         </Heading>
@@ -126,8 +112,7 @@ export default function RequisitosTab({ id }: { id: string }) {
               mb={2}
               fontWeight="semibold"
               fontSize="sm"
-              color={UniversityColors.gray}
-              _dark={{ color: UniversityColors.gray }}
+              color="gray.600"
             >
               Seleccionar requisito del catálogo
             </Text>
@@ -138,25 +123,20 @@ export default function RequisitosTab({ id }: { id: string }) {
                   setIdReq(e.target.value)
                 }
                 value={idReq}
-                bg={UniversityColors.white}
-                color={UniversityColors.black}
+                bg="white"
+                color="gray.800"
                 border="2px solid"
-                borderColor={UniversityColors.border}
+                borderColor="gray.200"
                 borderRadius="md"
-                _hover={{ borderColor: UniversityColors.wine }}
+                _hover={{ borderColor: colors.primary }}
                 _focus={{
-                  borderColor: UniversityColors.wine,
-                  boxShadow: `0 0 0 1px ${UniversityColors.wine}`,
-                }}
-                _dark={{
-                  bg: UniversityColors.white,
-                  color: UniversityColors.black,
-                  borderColor: UniversityColors.border
+                  borderColor: colors.primary,
+                  boxShadow: `0 0 0 1px ${colors.primary}`,
                 }}
               >
-                <option value="" style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>Seleccione un requisito</option>
+                <option value="">Seleccione un requisito</option>
                 {catalogo.map((r) => (
-                  <option key={r.id_requerimiento} value={r.id_requerimiento} style={{ color: UniversityColors.black, backgroundColor: UniversityColors.white }}>
+                  <option key={r.id_requerimiento} value={r.id_requerimiento}>
                     {r.nombre_requerimiento}
                   </option>
                 ))}
@@ -166,8 +146,8 @@ export default function RequisitosTab({ id }: { id: string }) {
 
           {/* Botón agregar */}
           <Button
-            bg={UniversityColors.wine}
-            color={UniversityColors.white}
+            bg={colors.primary}
+            color="white"
             px={8}
             py={6}
             fontWeight="semibold"
@@ -175,7 +155,7 @@ export default function RequisitosTab({ id }: { id: string }) {
             transition="all 0.2s"
             boxShadow="sm"
             _hover={{
-              bg: UniversityColors.darkWine,
+              bg: colors.primaryDark,
               transform: "translateY(-2px)",
               boxShadow: "lg",
             }}
@@ -196,57 +176,53 @@ export default function RequisitosTab({ id }: { id: string }) {
         <Heading
           size="md"
           mb={4}
-          color={UniversityColors.black}
+          color={colors.primary}
           fontWeight="bold"
-          _dark={{ color: UniversityColors.black }}
         >
           Requisitos Asignados
         </Heading>
 
         <Box
-          bg={UniversityColors.white}
+          bg="white"
           border="1px solid"
-          borderColor={UniversityColors.border}
+          borderColor="gray.200"
           borderRadius="xl"
           overflow="hidden"
           boxShadow="sm"
-          _dark={{ bg: UniversityColors.white, borderColor: UniversityColors.border }}
         >
           <Table.Root variant="line">
-            <Table.Header bg={UniversityColors.lightGray} _dark={{ bg: UniversityColors.lightGray }}>
-              <Table.Row _dark={{ bg: UniversityColors.lightGray }}>
+            <Table.Header bg="gray.50">
+              <Table.Row>
                 <Table.ColumnHeader
-                  color={UniversityColors.black}
+                  color={colors.primary}
                   fontWeight="bold"
                   fontSize="sm"
                   textTransform="uppercase"
                   letterSpacing="wide"
                   py={4}
-                  _dark={{ color: UniversityColors.black, bg: UniversityColors.lightGray }}
                 >
                   Requisito
                 </Table.ColumnHeader>
 
                 <Table.ColumnHeader
-                  color={UniversityColors.black}
+                  color={colors.primary}
                   fontWeight="bold"
                   fontSize="sm"
                   textTransform="uppercase"
                   textAlign="center"
                   py={4}
                   w="200px"
-                  _dark={{ color: UniversityColors.black, bg: UniversityColors.lightGray }}
                 >
                   Acciones
                 </Table.ColumnHeader>
               </Table.Row>
             </Table.Header>
 
-            <Table.Body bg={UniversityColors.white} _dark={{ bg: UniversityColors.white }}>
+            <Table.Body bg="white">
               {requisitos.length === 0 ? (
-                <Table.Row _dark={{ bg: UniversityColors.white }}>
-                  <Table.Cell colSpan={2} textAlign="center" py={8} _dark={{ bg: UniversityColors.white }}>
-                    <Text color={UniversityColors.gray} _dark={{ color: UniversityColors.gray }}>
+                <Table.Row>
+                  <Table.Cell colSpan={2} textAlign="center" py={8}>
+                    <Text color="gray.600">
                       No hay requisitos asignados
                     </Text>
                   </Table.Cell>
@@ -255,30 +231,24 @@ export default function RequisitosTab({ id }: { id: string }) {
                 requisitos.map((r) => (
                   <Table.Row
                     key={r.id_requerimiento_evento}
-                    _hover={{ bg: UniversityColors.lightGray }}
-                    _dark={{
-                      bg: UniversityColors.white,
-                      _hover: {
-                        bg: UniversityColors.lightGray
-                      }
-                    }}
+                    _hover={{ bg: "gray.50" }}
                     transition="background 0.2s"
                   >
-                    <Table.Cell py={4} color={UniversityColors.black} _dark={{ color: UniversityColors.black, bg: UniversityColors.white }}>
+                    <Table.Cell py={4} color="gray.800">
                       {r.requerimiento?.nombre_requerimiento}
                     </Table.Cell>
 
-                    <Table.Cell textAlign="center" py={4} _dark={{ bg: UniversityColors.white }}>
+                    <Table.Cell textAlign="center" py={4}>
                       <Button
                         size="sm"
-                        bg={UniversityColors.red}
-                        color={UniversityColors.white}
+                        bg="red.600"
+                        color="white"
                         px={6}
                         borderRadius="md"
                         fontWeight="semibold"
                         transition="all 0.15s"
                         _hover={{
-                          bg: UniversityColors.darkRed,
+                          bg: "red.700",
                           transform: "translateY(-2px)",
                         }}
                         _active={{

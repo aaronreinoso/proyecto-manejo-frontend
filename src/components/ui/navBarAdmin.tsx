@@ -1,94 +1,86 @@
-import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
-import { ProfileIcon } from "@/components/ui/icons";
-import TopActionButton from "@/components/ui/TopActionButton";
-import { useNavigate } from "react-router-dom";
-import { useColorModeValue } from "@/components/ui/color-mode";
-
-// 🎨 MISMO PALETA USADA EN NAVBAR USER
-const UniversityColors = {
-  wine: "#800000",
-  darkWine: "#5A0000",
-  softWine: "#A63C3C",
-  lightWine: "#B85C5C",
-  white: "#FFFFFF",
-  darkGray: "#2D3748",
-  lightGray: "#F8F9FA",
-  border: "#E2E8F0",
-  shadow: "rgba(128, 0, 0, 0.1)",
-};
+import { Box, Button, Flex, Heading, Text } from '@chakra-ui/react';
+import { ProfileIcon } from '@/components/ui/icons';
+import TopActionButton from '@/components/ui/TopActionButton';
+import { useNavigate } from 'react-router-dom';
+import { useColorModeValue } from '@/components/ui/color-mode';
+import { LuSettings } from 'react-icons/lu';
+import { useThemeColors } from '@/hooks/useThemeColors';
 
 const NavBarAdmin = () => {
-  const userEmail = localStorage.getItem("userName") || "Administrador";
-  const userNameOnly = userEmail.split("@")[0].charAt(0).toUpperCase() + userEmail.split("@")[0].slice(1);
+  const userEmail = localStorage.getItem('userName') || 'Administrador';
+  const userNameOnly =
+    userEmail.split('@')[0].charAt(0).toUpperCase() +
+    userEmail.split('@')[0].slice(1);
   const navigate = useNavigate();
+  const colors = useThemeColors();
 
   const currentPath = window.location.pathname;
 
   const handleCerrarSesion = () => {
     localStorage.clear();
-    navigate("/");
+    navigate('/');
   };
 
   const menuItems = [
-    { path: "/Home", label: "Inicio" },
-    { path: "/GestionUsuarios", label: "Usuarios" },
-    { path: "/GestionEventos", label: "Eventos" },
-    { path: "/Sugerencias", label: "Sugerencias" },
+    { path: '/Home', label: 'Inicio' },
+    { path: '/GestionUsuarios', label: 'Usuarios' },
+    { path: '/GestionEventos', label: 'Eventos' },
+    { path: '/Sugerencias', label: 'Sugerencias' },
+    { path: '/configuracion-sitio', label: 'Configuración', icon: LuSettings },
   ];
 
   // Avatar con iniciales
   const getInitials = (name: string) =>
-    name.split(/\s+/).map(n => n[0]).join("").toUpperCase().slice(0, 2);
+    name
+      .split(/\s+/)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
 
-  const navBg = useColorModeValue(UniversityColors.white, UniversityColors.darkGray);
+  const navBg = useColorModeValue(colors.secondary, 'gray.800');
 
   return (
     <Box
       bg={navBg}
       borderBottom="2px solid"
-      borderColor={UniversityColors.border}
+      borderColor="gray.200"
       boxShadow="0 6px 20px rgba(225, 217, 217, 0.1)"
       position="sticky"
       top={0}
       zIndex={1000}
     >
-      {/* ===================== ENCABEZADO PRINCIPAL (IGUAL AL USER) ===================== */}
-      <Box 
-        bg={`linear-gradient(135deg, ${UniversityColors.wine} 0%, ${UniversityColors.darkWine} 100%)`}
+      {/* ===================== ENCABEZADO PRINCIPAL ===================== */}
+      <Box
+        bg={`linear-gradient(135deg, ${colors.primary} 0%, ${colors.primaryDark} 100%)`}
         py={5}
         px={{ base: 4, md: 6 }}
       >
-        <Flex
-          maxW="1400px"
-          mx="auto"
-          justify="space-between"
-          align="center"
-          gap={4}
-        >
+        <Flex maxW="1400px" mx="auto" justify="space-between" align="center" gap={4}>
           {/* Avatar + Nombre */}
           <Flex align="center" gap={{ base: 3, md: 6 }}>
             <Box
-              bg={UniversityColors.white}
-              color={UniversityColors.wine}
+              bg={colors.secondary}
+              color={colors.primary}
               borderRadius="full"
-              w={{ base: "45px", md: "55px" }}
-              h={{ base: "45px", md: "55px" }}
+              w={{ base: '45px', md: '55px' }}
+              h={{ base: '45px', md: '55px' }}
               display="flex"
               alignItems="center"
               justifyContent="center"
               fontWeight="bold"
-              fontSize={{ base: "lg", md: "xl" }}
+              fontSize={{ base: 'lg', md: 'xl' }}
               boxShadow="0 4px 12px rgba(0,0,0,0.2)"
               border="3px solid"
-              borderColor={UniversityColors.lightWine}
+              borderColor={colors.primaryLight}
             >
               {getInitials(userNameOnly)}
             </Box>
 
             <Flex direction="column">
               <Text
-                fontSize={{ base: "xs", md: "sm" }}
-                color={UniversityColors.white}
+                fontSize={{ base: 'xs', md: 'sm' }}
+                color={colors.secondary}
                 opacity={0.85}
                 fontWeight="medium"
                 letterSpacing="widest"
@@ -98,8 +90,8 @@ const NavBarAdmin = () => {
               </Text>
 
               <Heading
-                size={{ base: "lg", md: "xl" }}
-                color={UniversityColors.white}
+                size={{ base: 'lg', md: 'xl' }}
+                color={colors.secondary}
                 letterSpacing="-0.5px"
                 fontWeight="700"
               >
@@ -112,7 +104,7 @@ const NavBarAdmin = () => {
           <Flex align="center" gap={3}>
             <TopActionButton
               ariaLabel="Ver perfil"
-              onClick={() => navigate("/perfil")}
+              onClick={() => navigate('/perfil')}
               size="lg"
               fontSize="2xl"
             >
@@ -120,22 +112,22 @@ const NavBarAdmin = () => {
             </TopActionButton>
 
             <Button
-              //bg={UniversityColors.white}
-              color={UniversityColors.wine}
+              bg={colors.secondary}
+              color={colors.primary}
               onClick={handleCerrarSesion}
               size="lg"
               px={6}
               borderRadius="full"
               fontWeight="bold"
-              fontSize={{ base: "sm", md: "md" }}
+              fontSize={{ base: 'sm', md: 'md' }}
               boxShadow="0 4px 12px rgba(0,0,0,0.1)"
               transition="0.2s"
               border="2px solid transparent"
               _hover={{
-                bg: UniversityColors.border,
-                transform: "translateY(-1px)",
-                borderColor: UniversityColors.wine,
-                boxShadow: "0 6px 16px rgba(0,0,0,0.15)"
+                bg: colors.background,
+                transform: 'translateY(-1px)',
+                borderColor: colors.primary,
+                boxShadow: '0 6px 16px rgba(0,0,0,0.15)',
               }}
             >
               Cerrar sesión
@@ -144,15 +136,15 @@ const NavBarAdmin = () => {
         </Flex>
       </Box>
 
-      {/* ===================== MENÚ NAV (MISMO ESTILO USER) ===================== */}
+      {/* ===================== MENÚ NAV ===================== */}
       <Flex
-        //maxW="1400px"
         mx="auto"
         py={3}
         px={{ base: 4, md: 6 }}
         gap={4}
         justify="flex-start"
-        bg={UniversityColors.white}
+        bg={colors.secondary}
+        flexWrap="wrap"
       >
         {menuItems.map((item) => {
           const isActive = currentPath === item.path;
@@ -164,22 +156,27 @@ const NavBarAdmin = () => {
               px={{ base: 4, md: 6 }}
               py={{ base: 5, md: 6 }}
               borderRadius="lg"
-              fontSize={{ base: "sm", md: "md" }}
-              fontWeight={isActive ? "extrabold" : "semibold"}
-              bg={isActive ? UniversityColors.wine : UniversityColors.white}
-              color={isActive ? UniversityColors.white : UniversityColors.darkGray}
+              fontSize={{ base: 'sm', md: 'md' }}
+              fontWeight={isActive ? 'extrabold' : 'semibold'}
+              bg={isActive ? colors.primary : colors.secondary}
+              color={isActive ? colors.secondary : 'gray.700'}
               border="2px solid"
-              borderColor={isActive ? UniversityColors.wine : UniversityColors.border}
+              borderColor={isActive ? colors.primary : 'gray.200'}
               transition="0.3s"
-              boxShadow={isActive ? "0 4px 12px rgba(128,0,0,0.25)" : "0 2px 8px rgba(0,0,0,0.05)"}
+              boxShadow={
+                isActive
+                  ? `0 4px 12px ${colors.primary}40`
+                  : '0 2px 8px rgba(0,0,0,0.05)'
+              }
               _hover={{
-                bg: isActive ? UniversityColors.darkWine : UniversityColors.lightGray,
-                color: isActive ? UniversityColors.white : UniversityColors.wine,
-                transform: "translateY(-2px)",
-                borderColor: UniversityColors.wine,
-                boxShadow: "0 8px 20px rgba(128,0,0,0.15)"
+                bg: isActive ? colors.primaryDark : colors.background,
+                color: isActive ? colors.secondary : colors.primary,
+                transform: 'translateY(-2px)',
+                borderColor: colors.primary,
+                boxShadow: `0 8px 20px ${colors.primary}26`,
               }}
             >
+              {item.icon && <item.icon style={{ marginRight: '8px' }} />}
               {item.label}
             </Button>
           );
@@ -189,7 +186,7 @@ const NavBarAdmin = () => {
       {/* Línea decorativa final */}
       <Box
         h="1px"
-        bg={`linear-gradient(90deg, ${UniversityColors.lightGray} 0%, ${UniversityColors.softWine} 50%, ${UniversityColors.lightGray} 100%)`}
+        bg={`linear-gradient(90deg, ${colors.background} 0%, ${colors.primaryLight} 50%, ${colors.background} 100%)`}
         opacity={0.7}
       />
     </Box>

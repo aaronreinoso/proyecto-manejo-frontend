@@ -1,0 +1,51 @@
+/* Variables CSS Globales para Configuración Dinámica */
+:root {
+  /* Colores por defecto (se sobrescriben desde ConfigContext) */
+  --color-primario: #800000;
+  --color-secundario: #FFFFFF;
+  --color-acento: #cc0000;
+  --color-fondo: #F5F5F5;
+  
+  /* Variantes derivadas para hover, sombras, etc. */
+  --color-primario-dark: #5A0000;
+  --color-primario-light: #A63C3C;
+  --color-acento-hover: #ff0000;
+}
+
+/* Aplicar colores a elementos comunes */
+body {
+  background-color: var(--color-fondo);
+}
+
+/* Clases de utilidad para usar en componentes */
+.bg-primario {
+  background-color: var(--color-primario) !important;
+}
+
+.bg-secundario {
+  background-color: var(--color-secundario) !important;
+}
+
+.bg-acento {
+  background-color: var(--color-acento) !important;
+}
+
+.text-primario {
+  color: var(--color-primario) !important;
+}
+
+.text-secundario {
+  color: var(--color-secundario) !important;
+}
+
+.text-acento {
+  color: var(--color-acento) !important;
+}
+
+.border-primario {
+  border-color: var(--color-primario) !important;
+}
+
+.border-acento {
+  border-color: var(--color-acento) !important;
+}

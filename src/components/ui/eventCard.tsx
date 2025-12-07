@@ -10,13 +10,7 @@ import {
 } from '@chakra-ui/react';
 import { FaImage } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
-
-// --- Colores fijos ---
-const CARD_BG = "#FFFFFF";
-const BORDER_COLOR = "#E2E8F0";
-const PLACEHOLDER_BG = "#F8F9FA";
-const TEXT_COLOR = "#555555";
-const TEXT_COLOR_LIGHT = "#64748B";
+import { useConfig } from '@/context/ConfigContext';
 
 interface EventCardProps {
   id?: string | number;
@@ -24,21 +18,22 @@ interface EventCardProps {
   imagenUrl?: string;
   duracion?: number;
   estado?: string;
-  // 🔹 CAMBIO 1: Definimos que onClick recibe un argumento (el id)
   onClick?: (id: string | number) => void; 
 }
 
 const EventCard = ({ id, nombre, imagenUrl, duracion, estado, onClick }: EventCardProps) => {
   const navigate = useNavigate();
+  const { config } = useConfig();
+
+  // Colores dinámicos desde la configuración
+  const accentColor = config?.color_acento || "#cc0000";
 
   const handleClick = () => {
     if (onClick) {
-      // 🔹 CAMBIO 2: Si hay un onClick personalizado y tenemos un ID, se lo enviamos
       if (id) {
         onClick(id);
       }
     } else if (id) {
-      // Comportamiento por defecto si no se pasa onClick
       navigate(`/ver-evento/${id}`);
     }
   };
@@ -53,14 +48,18 @@ const EventCard = ({ id, nombre, imagenUrl, duracion, estado, onClick }: EventCa
     <Box
       minW="240px"
       maxW="280px"
-      bg={CARD_BG}
+      bg="white"
       borderWidth="1px"
-      borderColor={BORDER_COLOR}
+      borderColor="gray.200"
       borderRadius="lg"
       overflow="hidden"
       boxShadow="sm"
       transition="all 0.2s"
-      _hover={{ boxShadow: 'md', transform: 'translateY(-2px)' }}
+      _hover={{ 
+        boxShadow: 'md', 
+        transform: 'translateY(-2px)',
+        borderColor: accentColor
+      }}
       onClick={handleClick}
       cursor="pointer"
     >
@@ -68,7 +67,7 @@ const EventCard = ({ id, nombre, imagenUrl, duracion, estado, onClick }: EventCa
         {imagenUrl ? (
           <Image src={imagenUrl} alt={`Imagen de ${nombre}`} objectFit="cover" />
         ) : (
-          <VStack bg={PLACEHOLDER_BG} justify="center">
+          <VStack bg="gray.50" justify="center">
             <Icon as={FaImage} boxSize="30px" color="gray.400" />
           </VStack>
         )}
@@ -82,7 +81,7 @@ const EventCard = ({ id, nombre, imagenUrl, duracion, estado, onClick }: EventCa
           lineHeight="tight"
           truncate
           mb={2}
-          color={TEXT_COLOR}
+          color="gray.700"
         >
           {nombre}
         </Heading>
@@ -90,7 +89,7 @@ const EventCard = ({ id, nombre, imagenUrl, duracion, estado, onClick }: EventCa
         {(duracion !== undefined && duracion > 0) || estado ? (
           <VStack align="flex-start" mt={2} padding={1}>
             {duracion !== undefined && duracion > 0 && (
-              <Text fontSize="xs" color={TEXT_COLOR_LIGHT}>
+              <Text fontSize="xs" color="gray.600">
                 Duración: <strong>{duracion}h</strong>
               </Text>
             )}

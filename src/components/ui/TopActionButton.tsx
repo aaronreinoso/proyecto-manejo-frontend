@@ -1,6 +1,7 @@
 // src/components/ui/TopActionButton.tsx
 import { Box, IconButton, Badge } from "@chakra-ui/react";
 import type { ReactNode } from "react";
+import { useConfig } from "../../context/ConfigContext";
 
 interface TopActionButtonProps {
   ariaLabel: string;
@@ -16,9 +17,14 @@ const TopActionButton = ({
   children,
   count,
   fontSize = "lg",
-  //size = "md",
   onClick,
 }: TopActionButtonProps) => {
+  const { config } = useConfig();
+  
+  // Colores dinámicos desde la configuración
+  const secondaryColor = config?.color_secundario || "#FFFFFF";
+  const accentColor = config?.color_acento || "#cc0000";
+
   return (
     <Box position="relative">
       <IconButton
@@ -26,18 +32,12 @@ const TopActionButton = ({
         variant="ghost"
         color="gray.600"
         fontSize={fontSize}
-        //size={size}
         onClick={onClick}
-        _dark={{
-          color: "#800000",
-          bg: "white",
-          borderRadius: "lg",
-          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.2)",
-          _hover: {
-            bg: "#F8F9FA",
-            transform: "scale(1.1)"
-          }
+        _hover={{
+          bg: "gray.100",
+          transform: "scale(1.05)"
         }}
+        transition="all 0.2s"
       >
         {children}
       </IconButton>
@@ -46,8 +46,8 @@ const TopActionButton = ({
           position="absolute"
           top="-1"
           right="-1"
-          bg="red.500"
-          color="white"
+          bg={accentColor}
+          color={secondaryColor}
           borderRadius="full"
           fontSize="xs"
           px={2}

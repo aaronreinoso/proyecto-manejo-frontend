@@ -8,11 +8,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { AxiosError } from 'axios';
 import { useColorModeValue } from "@/components/ui/color-mode";
-
-// 🔴 COLORES UTA
-const PRIMARY_UTA_RED = "#800000";
-const ACCENT_UTA_RED = "#cc0000";
-const UTA_DARK_BLUE = "#0C2B5B";
+import { useThemeColors } from '../hooks/useThemeColors';
 
 // 🖼️ Fondo
 const BACKGROUND_IMAGE_URL = '/src/img/fondoLogin.jpg';
@@ -24,7 +20,7 @@ interface Rol {
 }
 
 const Registro = () => {
-
+    const colors = useThemeColors();
     const navigate = useNavigate();
 
     // ───────────────────────────────────────────────
@@ -51,7 +47,7 @@ const Registro = () => {
     const inputBg = useColorModeValue("white", "gray.700");
     const inputBorder = useColorModeValue("gray.300", "gray.600");
     const inputText = useColorModeValue("gray.800", "white");
-    const headingColor = useColorModeValue(UTA_DARK_BLUE, "white");
+    const headingColor = useColorModeValue(colors.primary, "white");
     const linkTextColor = useColorModeValue("gray.700", "gray.300");
 
     // ───────────────────────────────────────────────
@@ -172,7 +168,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: colors.accent }}
                                 />
                             </Field.Root>
 
@@ -186,7 +182,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: colors.accent }}
                                 />
                             </Field.Root>
 
@@ -201,7 +197,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: colors.accent }}
                                 />
                             </Field.Root>
 
@@ -215,7 +211,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: colors.accent }}
                                 />
                             </Field.Root>
 
@@ -229,7 +225,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: colors.accent }}
                                 />
                             </Field.Root>
 
@@ -243,7 +239,7 @@ const Registro = () => {
                                     bg={inputBg}
                                     borderColor={inputBorder}
                                     color={inputText}
-                                    _focus={{ borderColor: ACCENT_UTA_RED }}
+                                    _focus={{ borderColor: colors.accent }}
                                 />
                             </Field.Root>
 
@@ -254,9 +250,9 @@ const Registro = () => {
                             {/* Botón */}
                             <Button
                                 type="submit"
-                                bg={PRIMARY_UTA_RED}
+                                bg={colors.primary}
                                 color="white"
-                                _hover={{ bg: ACCENT_UTA_RED }}
+                                _hover={{ bg: colors.accent }}
                                 size="lg"
                                 mt={4}
                             >
@@ -267,7 +263,7 @@ const Registro = () => {
                             <Text textAlign={'center'} color={linkTextColor}>
                                 ¿Ya tienes cuenta?{" "}
                                 <ChakraLink asChild>
-                                    <RouterLink to="/login" style={{ color: PRIMARY_UTA_RED }}>
+                                    <RouterLink to="/login" style={{ color: colors.primary }}>
                                         Inicia Sesión
                                     </RouterLink>
                                 </ChakraLink>

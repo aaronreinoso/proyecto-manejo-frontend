@@ -4,19 +4,7 @@ import ClientAxios from "@/config/axios";
 import { useNavigate } from "react-router-dom";
 import NavBar from "@/components/ui/NavBar";
 import GenericSelect from "@/components/ui/select";
-
-// (Tus colores)
-const UniversityColors = {
-  wine: "#800000",
-  darkWine: "#600000",
-  lightWine: "#F5E6E8",
-  white: "#FFFFFF",
-  black: "#1A1A1A",
-  lightGray: "#F8F9FA",
-  mediumGray: "#E2E8F0",
-  textSecondary: "#64748B",
-  borderColor: "#CBD5E0",
-};
+import { useThemeColors } from "@/hooks/useThemeColors";
 
 // Interfaces
 interface TipoEvento {
@@ -39,12 +27,13 @@ const opcionesModalidad = [
 
 export default function CrearEvento() {
   const navigate = useNavigate();
+  const colors = useThemeColors();
 
   // Estados del formulario
   const [nombre_evento, setNombre] = useState("");
   const [id_tipo_evento, setIdTipoEvento] = useState("");
   const [id_encargado, setIdEncargado] = useState("");
-  const [modalidad, setModalidad] = useState(""); // 🔹 Nuevo estado para modalidad
+  const [modalidad, setModalidad] = useState("");
   
   const [loading, setLoading] = useState(false);
   const [loadingDropdowns, setLoadingDropdowns] = useState(true);
@@ -77,7 +66,6 @@ export default function CrearEvento() {
         // Valores por defecto
         if (tipos.length > 0) setIdTipoEvento(tipos[0].id_tipo_evento);
         if (encargados.length > 0) setIdEncargado(encargados[0].id_usuario);
-        // Valor por defecto para modalidad (opcional)
         setModalidad("PRESENCIAL");
 
       } catch (error) {
@@ -91,7 +79,6 @@ export default function CrearEvento() {
   }, []);
 
   const handleCrear = async () => {
-    // 🔹 Validación incluyendo modalidad
     if (!nombre_evento.trim() || !id_tipo_evento || !id_encargado || !modalidad) {
         console.error("Faltan datos obligatorios.");
         return;
@@ -104,7 +91,7 @@ export default function CrearEvento() {
         nombre_evento,
         id_tipo_evento,
         id_encargado,
-        modalidad, // 🔹 Se envía la modalidad seleccionada
+        modalidad,
       });
       
       navigate(`/Evento/${data.id_evento}`);
@@ -116,34 +103,34 @@ export default function CrearEvento() {
   };
 
   return (
-    <Box bg={UniversityColors.lightGray} minH="100vh">
+    <Box bg={colors.background} minH="100vh">
       <NavBar />
 
       <Box py={8} px={4}>
         <Box maxW="700px" mx="auto">
           {/* Header */}
           <Box mb={8}>
-            <Heading size="xl" color={UniversityColors.black} mb={2}>
+            <Heading size="xl" color={colors.primary} mb={2}>
               Crear Nuevo Evento
             </Heading>
-            <Text color={UniversityColors.textSecondary} fontSize="md">
+            <Text color="gray.600" fontSize="md">
               Complete la información básica del evento
             </Text>
           </Box>
 
           {/* Formulario */}
           <Box 
-            bg={UniversityColors.white}
+            bg="white"
             p={8}
             borderRadius="xl"
             boxShadow="0 4px 6px rgba(0,0,0,0.07)"
             border="1px solid"
-            borderColor={UniversityColors.borderColor}
+            borderColor="gray.200"
           >
             <Stack gap={6}>
               {/* Campo Nombre */}
               <Field.Root>
-                <Field.Label fontWeight="600" color={UniversityColors.black} mb={2}>
+                <Field.Label fontWeight="600" color={colors.primary} mb={2}>
                   Nombre del Evento
                 </Field.Label>
                 <Input 
@@ -151,24 +138,19 @@ export default function CrearEvento() {
                   onChange={e => setNombre(e.target.value)} 
                   placeholder="Ej: Taller de Programación Avanzada"
                   size="lg"
-                  borderColor={UniversityColors.borderColor}
-                  color={UniversityColors.black}
-                  bg={UniversityColors.white}
+                  borderColor="gray.300"
+                  color="gray.800"
+                  bg="white"
                   _focus={{ 
-                    borderColor: UniversityColors.wine,
-                    boxShadow: `0 0 0 1px ${UniversityColors.wine}`
-                  }}
-                  _dark={{
-                    color: UniversityColors.black,
-                    bg: UniversityColors.white,
-                    borderColor: UniversityColors.borderColor
+                    borderColor: colors.primary,
+                    boxShadow: `0 0 0 1px ${colors.primary}`
                   }}
                 />
               </Field.Root>
 
               {/* Campo Tipo Evento */}
               <Field.Root>
-                <Field.Label fontWeight="600" color={UniversityColors.black} mb={2}>
+                <Field.Label fontWeight="600" color={colors.primary} mb={2}>
                   Tipo de Evento
                 </Field.Label>
                 <GenericSelect
@@ -184,9 +166,9 @@ export default function CrearEvento() {
                 />
               </Field.Root>
 
-              {/* 🔹 Campo Modalidad (NUEVO) */}
+              {/* Campo Modalidad */}
               <Field.Root>
-                <Field.Label fontWeight="600" color={UniversityColors.black} mb={2}>
+                <Field.Label fontWeight="600" color={colors.primary} mb={2}>
                   Modalidad
                 </Field.Label>
                 <GenericSelect
@@ -200,7 +182,7 @@ export default function CrearEvento() {
 
               {/* Campo Encargado */}
               <Field.Root>
-                <Field.Label fontWeight="600" color={UniversityColors.black} mb={2}>
+                <Field.Label fontWeight="600" color={colors.primary} mb={2}>
                   Encargado del Evento
                 </Field.Label>
                 <GenericSelect
@@ -223,26 +205,26 @@ export default function CrearEvento() {
                   onClick={() => navigate("/GestionEventos")}
                   size="lg"
                   flex={1}
-                  borderColor={UniversityColors.borderColor}
-                  color={UniversityColors.black}
+                  borderColor="gray.300"
+                  color="gray.800"
                   _hover={{ 
-                    bg: UniversityColors.lightGray,
-                    borderColor: UniversityColors.textSecondary
+                    bg: "gray.100",
+                    borderColor: "gray.400"
                   }}
                   fontWeight="600"
                 >
                   Cancelar
                 </Button>
                 <Button 
-                  bg={UniversityColors.wine}
-                  color={UniversityColors.white}
+                  bg={colors.primary}
+                  color="white"
                   onClick={handleCrear}
                   loading={loading || loadingDropdowns}
                   loadingText="Creando..."
                   size="lg"
                   flex={1}
                   _hover={{ 
-                    bg: UniversityColors.darkWine,
+                    bg: colors.primaryDark,
                     transform: "translateY(-1px)",
                     boxShadow: "lg"
                   }}

@@ -1,16 +1,42 @@
 import { Box, Button, NativeSelect, Table, Flex, Text } from '@chakra-ui/react';
 import { useEffect, useState, type ChangeEvent } from 'react';
 import ClientAxios from '@/config/axios';
-import { Colors } from '@/theme/Colors';
+import { useConfig } from '@/context/ConfigContext';
+
+interface Facultad {
+  id_facultad: string;
+  nombre_facultad: string;
+}
+
+interface Carrera {
+  id_carrera: string;
+  nombre_carrera: string;
+}
+
+interface EventoCarrera {
+  id_evento_carrera: string;
+  carrera?: Carrera;
+}
+
+interface Evento {
+  facultad?: {
+    id_facultad: string;
+  };
+}
 
 export default function CarrerasTab({ id }: { id: string }) {
-  const [facultades, setFacultades] = useState<any[]>([]);
-  const [carrerasAsignadas, setCarrerasAsignadas] = useState<any[]>([]);
-  const [catalogoCarreras, setCatalogoCarreras] = useState<any[]>([]);
-  const [evento, setEvento] = useState<any>(null);
+  const { config } = useConfig();
+  const [facultades, setFacultades] = useState<Facultad[]>([]);
+  const [carrerasAsignadas, setCarrerasAsignadas] = useState<EventoCarrera[]>([]);
+  const [catalogoCarreras, setCatalogoCarreras] = useState<Carrera[]>([]);
+  const [evento, setEvento] = useState<Evento | null>(null);
 
   const [idFacultad, setIdFacultad] = useState('');
   const [idCarrera, setIdCarrera] = useState('');
+
+  // Colores dinámicos desde la configuración
+  const primaryColor = config?.color_primario || "#800000";
+  const accentColor = config?.color_acento || "#cc0000";
 
   const load = async () => {
     try {
@@ -89,9 +115,10 @@ export default function CarrerasTab({ id }: { id: string }) {
       });
 
       load();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      alert(err.response?.data?.message || "Error al agregar carrera");
+      const error = err as { response?: { data?: { message?: string } } };
+      alert(error.response?.data?.message || "Error al agregar carrera");
     }
   };
 
@@ -106,13 +133,14 @@ export default function CarrerasTab({ id }: { id: string }) {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   return (
     <Box>
       <Flex direction={{ base: 'column', md: 'row' }} gap={4}>
         <Box flex={1}>
-          <Text mb={2} fontWeight="medium" color={Colors.labelColor}>
+          <Text mb={2} fontWeight="medium" color="gray.700">
             Facultad
           </Text>
           <NativeSelect.Root size="lg">
@@ -136,9 +164,9 @@ export default function CarrerasTab({ id }: { id: string }) {
           <Button
             mt={2}
             w="100%"
-            bg={Colors.primaryColor}
+            bg={primaryColor}
             color="white"
-            _hover={{ bg: Colors.hoverColor }}
+            _hover={{ bg: accentColor }}
             onClick={asignarFacultad}
             disabled={!idFacultad}
           >
@@ -147,7 +175,7 @@ export default function CarrerasTab({ id }: { id: string }) {
         </Box>
 
         <Box flex={1}>
-          <Text mb={2} fontWeight="medium" color={Colors.labelColor}>
+          <Text mb={2} fontWeight="medium" color="gray.700">
             Carrera
           </Text>
           <NativeSelect.Root size="lg">
@@ -169,9 +197,9 @@ export default function CarrerasTab({ id }: { id: string }) {
           <Button
             mt={2}
             w="100%"
-            bg={Colors.primaryColor}
+            bg={primaryColor}
             color="white"
-            _hover={{ bg: Colors.hoverColor }}
+            _hover={{ bg: accentColor }}
             onClick={agregar}
             disabled={!idCarrera}
           >

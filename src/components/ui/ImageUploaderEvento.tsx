@@ -1,18 +1,18 @@
-// File: src/components/ui/imageUploaderEvento.tsx
-
 import ClientAxios from "@/config/axios";
-import { Colors } from "@/theme/Colors";
+import { useThemeColors } from "../../hooks/useThemeColors";
 import { Button, Flex, Text } from "@chakra-ui/react";
 import React, { useState } from "react";
+import { AxiosError } from "axios";
 
 interface Props {
   eventoId: string;
-  onUpload: (url: string) => void; // para actualizar la imagen en la pantalla
+  onUpload: (url: string) => void;
 }
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
 export default function ImageUploaderEvento({ eventoId, onUpload }: Props) {
+  const colors = useThemeColors();
   const [files, setFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -70,12 +70,16 @@ export default function ImageUploaderEvento({ eventoId, onUpload }: Props) {
         imagen_url: url,
       });
 
-
       onUpload(url);
       setFiles([]);
 
-    } catch (error: any) {
-      setErrorMsg(error.message || "Error inesperado.");
+    } catch (error) {
+      const errorMessage = error instanceof AxiosError
+        ? error.response?.data?.message || "Error inesperado."
+        : error instanceof Error
+        ? error.message
+        : "Error inesperado.";
+      setErrorMsg(errorMessage);
     } finally {
       setIsUploading(false);
     }
@@ -93,8 +97,9 @@ export default function ImageUploaderEvento({ eventoId, onUpload }: Props) {
 
       {files.length === 0 && (
         <Button
-          bg={Colors.primaryColor}
+          bg={colors.primary}
           color="white"
+          _hover={{ bg: colors.primaryDark }}
           onClick={() => document.getElementById("eventoImageInput")?.click()}
         >
           Seleccionar imagen
@@ -106,8 +111,9 @@ export default function ImageUploaderEvento({ eventoId, onUpload }: Props) {
           <Text color="black">{files[0].name}</Text>
 
           <Button
-            bg={Colors.primaryColor}
+            bg={colors.primary}
             color="white"
+            _hover={{ bg: colors.primaryDark }}
             loading={isUploading}
             onClick={handleUpload}
           >
