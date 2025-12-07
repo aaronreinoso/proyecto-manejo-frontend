@@ -18,6 +18,7 @@ import VerEventoPublico from "./screens/Eventos/VerEventoPublico";
 import Nosotros from "./screens/Nosotros";
 import EventosUsuario from "./screens/EventosUsuario";
 import AulaVirtual from "./screens/Aulavirtual/Aulavirtual";
+import Sugerencias from "./screens/Sugerencias";
 
 // 📌 IMPORTS PARA CONFIGURACIÓN DEL SITIO
 import ConfiguracionSitio from "./screens/ConfiguracionSitio";
@@ -132,6 +133,17 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+        <Route
+          path="/Sugerencias"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario", "Desarrollador"]}>
+              <Sugerencias />
+            </ProtectedRoute>
+          }
+        />
+
+
+        {/* ruta de acceso denegado */}
 
           {/* ruta de acceso denegado */}
           <Route path="/acceso-denegado" element={<AccesoDenegado />} />
