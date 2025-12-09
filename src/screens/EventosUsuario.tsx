@@ -27,7 +27,8 @@ interface Evento {
   estado?: string;
   imagen_url?: string;
   id_inscripcion?: string;
-  estado_inscripcion?: string; // 🟢 AGREGADO
+  estado_inscripcion?: string;
+  tipo_participacion?: string; // 🔹 Necesario para filtrar
 }
 
 export default function EventosUsuario() {
@@ -45,21 +46,17 @@ export default function EventosUsuario() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [eventosInscritoMaster, setEventosInscritoMaster] = useState<Evento[]>(
-    [],
-  );
-  const [eventosEncargadoMaster, setEventosEncargadoMaster] = useState<
-    Evento[]
-  >([]);
+  // Estados separados para cada rol
+  const [eventosEstudiante, setEventosEstudiante] = useState<Evento[]>([]);
+  const [eventosDocente, setEventosDocente] = useState<Evento[]>([]);
+  const [eventosEncargado, setEventosEncargado] = useState<Evento[]>([]);
 
   useEffect(() => {
     const fetchEventosUsuario = async () => {
       const userId = localStorage.getItem('userId');
 
       if (!userId) {
-        setError(
-          'No se pudo identificar al usuario. Por favor, inicie sesión.',
-        );
+        setError('No se pudo identificar al usuario. Por favor, inicie sesión.');
         setLoading(false);
         return;
       }
@@ -68,22 +65,23 @@ export default function EventosUsuario() {
       setError(null);
 
       try {
-        const [resInscrito, resEncargado] = await Promise.all([
+        const [resMixtos, resEncargado] = await Promise.all([
           ClientAxios.get<Evento[]>(`/eventos/estudiante/${userId}`),
           ClientAxios.get<Evento[]>(`/eventos/encargados/${userId}`),
         ]);
 
-        setEventosInscritoMaster(resInscrito.data);
-        setEventosEncargadoMaster(resEncargado.data);
+        const listaEstudiantes = resMixtos.data.filter(e => e.tipo_participacion === 'Estudiante');
+        const listaDocentes = resMixtos.data.filter(e => e.tipo_participacion !== 'Estudiante');
+
+        setEventosEstudiante(listaEstudiantes);
+        setEventosDocente(listaDocentes);
+        setEventosEncargado(resEncargado.data);
+
       } catch (err: unknown) {
         console.error('Error al cargar eventos:', err);
         const errorMsg =
           err instanceof Error && 'response' in err
-            ? (
-                err as {
-                  response?: { data?: { message?: string } };
-                }
-              ).response?.data?.message
+            ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
             : 'No se pudieron cargar los eventos.';
         setError(errorMsg || 'No se pudieron cargar los eventos.');
       } finally {
@@ -94,45 +92,47 @@ export default function EventosUsuario() {
     fetchEventosUsuario();
   }, []);
 
+  // Filtros de búsqueda
   const term = searchTerm.toLowerCase();
-  const eventosInscritoFiltrados = eventosInscritoMaster.filter((e) =>
-    e.nombre_evento.toLowerCase().includes(term),
+  
+  const filtradosEstudiante = eventosEstudiante.filter((e) =>
+    e.nombre_evento.toLowerCase().includes(term)
   );
-  const eventosEncargadoFiltrados = eventosEncargadoMaster.filter((e) =>
-    e.nombre_evento.toLowerCase().includes(term),
+  const filtradosDocente = eventosDocente.filter((e) =>
+    e.nombre_evento.toLowerCase().includes(term)
+  );
+  const filtradosEncargado = eventosEncargado.filter((e) =>
+    e.nombre_evento.toLowerCase().includes(term)
   );
 
- 
 
-  // 2. Modificar la función handleNavigateEstudiante
-const handleNavigateEstudiante = (evento: Evento) => {
+  // 1. Navegación Estudiante (Inscripciones)
+  const handleNavigateEstudiante = (evento: Evento) => {
     if (!evento.id_inscripcion) {
        console.warn('Falta id_inscripcion');
        return;
     }
 
-    // 🟢 LÓGICA DE REDIRECCIÓN SEGÚN ESTADO
     if (evento.estado_inscripcion === 'PENDIENTE_PAGO') {
-        // Ir a subir comprobante
-        navigate(`/subir-comprobante/${evento.id_inscripcion}`);
+       navigate(`/subir-comprobante/${evento.id_inscripcion}`);
     } else if (evento.estado_inscripcion === 'PAGO_ENVIADO') {
-        // Opcional: Mostrar alerta o ir a detalle bloqueado
-        toaster.create({ 
-            title: "En Revisión", 
-            description: "Tu comprobante está siendo validado por el responsable.", 
-            type: "info" 
-        });
+       toaster.create({ 
+           title: "En Revisión", 
+           description: "Tu comprobante está siendo validado por el responsable.", 
+           type: "info" 
+       });
     } else {
-        // Ir al Aula Virtual (Inscrito/Aprobado)
-        navigate(`/AulaVirtual/${evento.id_evento}/${evento.id_inscripcion}`);
+       navigate(`/AulaVirtual/${evento.id_evento}/${evento.id_inscripcion}`);
     }
-};
+  };
 
-  const handleNavigateDocente = (idEvento: string | number) => {
+  // 2. Navegación Docente (Aula Virtual)
+  const handleNavigateDocente = (idEvento: string) => {
     navigate(`/AulaVirtual/${idEvento}`);
   };
 
-    const handleNavigateEncargado = (idEvento: string | number) => {
+  // 3. Navegación Encargado (Configuración)
+  const handleNavigateEncargado = (idEvento: string) => {
     navigate(`/Evento/${idEvento}/configurar`);
   };
 
@@ -189,17 +189,17 @@ const handleNavigateEstudiante = (evento: Evento) => {
           />
         </Box>
 
-        {/* Sección "Inscrito en" (Vista Estudiante) */}
-        <VStack align="stretch" padding={4} mb={10}>
-          <Heading size="lg" color={colors.primary} mb={2} textAlign="left">
-            📚 Inscrito en
-          </Heading>
+        {/* SECCIÓN 1: ESTUDIANTE (Inscrito) */}
+        {filtradosEstudiante.length > 0 && (
+            <VStack align="stretch" padding={4} mb={10}>
+            <Heading size="lg" color={colors.primary} mb={2} textAlign="left">
+                📚 Inscrito en
+            </Heading>
 
-          <Box overflowX="auto" pb={4}>
-            <HStack padding={6} minW="max-content" gap={6}>
-              {eventosInscritoFiltrados.length > 0 ? (
-                eventosInscritoFiltrados.map((evento) => (
-                  <EventCard
+            <Box overflowX="auto" pb={4}>
+                <HStack padding={6} minW="max-content" gap={6}>
+                {filtradosEstudiante.map((evento) => (
+                    <EventCard
                     key={evento.id_evento}
                     id={evento.id_evento}
                     nombre={evento.nombre_evento}
@@ -207,30 +207,52 @@ const handleNavigateEstudiante = (evento: Evento) => {
                     imagenUrl={evento.imagen_url || '/src/img/FISEI.jpg'}
                     estado={evento.estado}
                     onClick={() => handleNavigateEstudiante(evento)}
-                  />
-                ))
-              ) : (
-                <Text color={textSecondary} px={2}>
-                  {searchTerm
-                    ? 'No se encontraron eventos.'
-                    : 'No estás inscrito en ningún evento.'}
-                </Text>
-              )}
-            </HStack>
-          </Box>
-        </VStack>
+                    />
+                ))}
+                </HStack>
+            </Box>
+            </VStack>
+        )}
 
-        {/* Sección "Encargado de" (Vista Docente) */}
-        <VStack align="stretch" padding={4}>
-          <Heading size="lg" color={colors.primary} mb={2} textAlign="left">
-            👨‍🏫 Encargado de
-          </Heading>
+        {/* SECCIÓN 2: DOCENTE (Personal) */}
+        {filtradosDocente.length > 0 && (
+            <VStack align="stretch" padding={4} mb={10}>
+            <Heading size="lg" color="blue.600" mb={2} textAlign="left">
+                🎓 Soy Docente / Personal
+            </Heading>
+            <Text color="gray.500" fontSize="sm" mb={4}>
+                Accede al Aula Virtual para gestionar tus clases.
+            </Text>
 
-          <Box maxH="700px" overflowY="auto" pr={4}>
-            {eventosEncargadoFiltrados.length > 0 ? (
-              <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
-                {eventosEncargadoFiltrados.map((evento) => (
-                  <EventCard
+            <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
+                {filtradosDocente.map((evento) => (
+                    <EventCard
+                    key={evento.id_evento}
+                    id={evento.id_evento}
+                    nombre={evento.nombre_evento}
+                    duracion={evento.numero_horas}
+                    imagenUrl={evento.imagen_url || '/src/img/FISEI.jpg'}
+                    estado={evento.estado}
+                    onClick={() => handleNavigateDocente(evento.id_evento)}
+                    />
+                ))}
+            </SimpleGrid>
+            </VStack>
+        )}
+
+        {/* SECCIÓN 3: ENCARGADO (Responsable) */}
+        {filtradosEncargado.length > 0 && (
+            <VStack align="stretch" padding={4}>
+            <Heading size="lg" color="orange.600" mb={2} textAlign="left">
+                ⚙️ Gestión (Responsable)
+            </Heading>
+            <Text color="gray.500" fontSize="sm" mb={4}>
+                Configura y administra los eventos asignados.
+            </Text>
+
+            <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
+                {filtradosEncargado.map((evento) => (
+                    <EventCard
                     key={evento.id_evento}
                     id={evento.id_evento}
                     nombre={evento.nombre_evento}
@@ -238,20 +260,20 @@ const handleNavigateEstudiante = (evento: Evento) => {
                     imagenUrl={evento.imagen_url || '/src/img/FISEI.jpg'}
                     estado={evento.estado}
                     onClick={() => handleNavigateEncargado(evento.id_evento)}
-                  />
+                    />
                 ))}
-              </SimpleGrid>
-            ) : (
-              <Text color={textSecondary} px={2}>
-                {searchTerm
-                  ? 'No se encontraron eventos.'
-                  : 'No estás a cargo de ningún evento.'}
-              </Text>
-            )}
-          </Box>
-        </VStack>
-      </Box>
+            </SimpleGrid>
+            </VStack>
+        )}
 
+        {/* Mensaje vacío */}
+        {filtradosEstudiante.length === 0 && filtradosDocente.length === 0 && filtradosEncargado.length === 0 && (
+            <Center py={20}>
+                <Text color="gray.500" fontSize="lg">No tienes eventos asociados.</Text>
+            </Center>
+        )}
+
+      </Box>
       <Footer />
     </Box>
   );
