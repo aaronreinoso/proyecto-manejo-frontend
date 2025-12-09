@@ -59,7 +59,7 @@ const CrearUsuario = () => {
           );
         }
       } catch {
-        setError('No se pudieron cargar los roles.');
+        setError('No se lograron cargar los roles.');
       }
     };
     fetchRoles();
@@ -77,7 +77,7 @@ const CrearUsuario = () => {
       !fecha_nacimiento ||
       !id_rol
     ) {
-      setError('Todos los campos son obligatorios.');
+      setError('Todos los campos se deben llenar de forma obligatoria.');
       return;
     }
     try {

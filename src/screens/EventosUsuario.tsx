@@ -56,7 +56,7 @@ export default function EventosUsuario() {
 
       if (!userId) {
         setError(
-          'No se pudo identificar al usuario. Por favor, inicie sesión.',
+          'No se logró indentificar al usuario. Por favor, inicie sesión.',
         );
         setLoading(false);
         return;
@@ -192,7 +192,7 @@ export default function EventosUsuario() {
                 <Text color={textSecondary} px={2}>
                   {searchTerm
                     ? 'No se encontraron eventos.'
-                    : 'No estás inscrito en ningún evento.'}
+                    : 'No te encuentras inscrito en ningún evento.'}
                 </Text>
               )}
             </HStack>

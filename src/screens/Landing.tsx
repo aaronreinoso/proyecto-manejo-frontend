@@ -251,7 +251,7 @@ export default function Landing() {
                 <FeatureBlock
                     icon={FaAward}
                     title="Certificación Oficial"
-                    description="Obtén certificados con validez universitaria que impulsarán tu perfil profesional."
+                    description="Obtén certificaciones con reconocimiento universitario que potenciarán tu desarrollo laboral"
                     accentColor={accentColor}
                 />
                 <FeatureBlock

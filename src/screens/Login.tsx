@@ -113,7 +113,7 @@ const Login = () => {
         navigate("/Sugerencias");
         break;
       default:
-        setError('Rol no reconocido. Acceso denegado.');
+        setError('El rol no se ha reconocido. Acceso denegado.');
         localStorage.clear();
         navigate('/login');
         break;

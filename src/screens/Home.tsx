@@ -138,7 +138,7 @@ export default function Home() {
                 🎯 Gestión del Sistema
               </Heading>
               <Text fontSize={instructionBoxSize} color={textDark}>
-                Puedes gestionar usuarios, eventos y revisar sugerencias
+                Como administrador puedes gestionar usuarios, eventos y revisar sugerencias
                 accediendo a los módulos del menú superior.
               </Text>
             </Box>
