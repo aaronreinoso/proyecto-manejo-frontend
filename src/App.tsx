@@ -23,6 +23,9 @@ import Sugerencias from "./screens/Sugerencias";
 import Cursos from "./screens/CursosH";
 import InscripcionEvento from "./screens/Eventos/InscripcionEvento";
 import ConfiguracionSitio from "./screens/ConfiguracionSitio";
+import SubirDocumentosGenerales from '../components/perfil/SubirDocumentosGenerales';
+import ValidarDocumentosResponsable from '../components/responsable/ValidarDocumentosResponsable';
+import InscripcionConRequisitos from '../components/inscripcion/InscripcionConRequisitos';
 
 export default function App() {
   return (
@@ -155,6 +158,33 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route 
+          path="/perfil/documentos" 
+            element={
+              <ProtectedRoute allowedRoles={["Administrador", "Usuario","Responsable", "Desarrollador"]}>
+                <SubirDocumentosGenerales />
+            </ProtectedRoute>
+          } 
+        />
+        
+        <Route 
+          path="/inscripcion/:eventoId" 
+            element={
+              <ProtectedRoute allowedRoles={["Usuario","Responsable"]}>
+                <InscripcionConRequisitos />
+              </ProtectedRoute>  
+          } 
+        />
+
+      <Route 
+        path="/responsable/validar-documentos" 
+          element={
+            <ProtectedRoute allowedRoles={["Responsable"]}>
+              <ValidarDocumentosResponsable />
+            </ProtectedRoute>
+          }
+      />
 
         <Route
           path="/EventosUsuario"
