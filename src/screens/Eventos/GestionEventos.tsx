@@ -14,7 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { FaEllipsisV, FaCheck, FaBan, FaPlay, FaLock, FaMoneyBillWave, FaStar } from "react-icons/fa"; // 🔹 Agregado FaStar
+import { FaEllipsisV, FaCheck, FaBan, FaPlay, FaLock, FaMoneyBillWave, FaStar } from "react-icons/fa"; 
 import ClientAxios from "@/config/axios";
 import NavBar from "@/components/ui/NavBar";
 import { toaster } from "@/components/ui/toaster";
@@ -32,7 +32,7 @@ interface Evento {
   nombre_evento: string;
   tipo_evento: TipoEvento;
   estado: string;
-  destacado: boolean; // 🔹 Agregado campo destacado
+  destacado: boolean;
   encargado: {
     id_usuario: string;
     nombres: string;
@@ -106,11 +106,11 @@ export default function GestionEventos() {
     }
   };
 
-  // 🔹 FUNCIÓN: Alternar Destacado (Lógica idéntica a Cursos.tsx)
+  // 🔹 FUNCIÓN: Alternar Destacado
   const toggleDestacado = async (evento: Evento) => {
     try {
       const nuevoEstado = !evento.destacado;
-            setEventos(prev => prev.map(e => 
+      setEventos(prev => prev.map(e => 
         e.id_evento === evento.id_evento ? { ...e, destacado: nuevoEstado } : e
       ));
 
@@ -269,11 +269,10 @@ export default function GestionEventos() {
                           <Table.Cell py={4} px={6}>
                             <Flex gap={2} align="center">
 
-                              {/* 🔹 BOTÓN DESTACADO (Estilo igual al de Pagos) */}
+                              {/* 🔹 BOTÓN DESTACADO */}
                               <Button
                                 size="sm"
                                 variant="solid"
-                                // Si es destacado = Naranja, si no = Gris
                                 bg={evento.destacado ? "orange.400" : "gray.400"}
                                 color="white"
                                 _hover={{ bg: evento.destacado ? "orange.500" : "gray.500" }}
@@ -284,20 +283,22 @@ export default function GestionEventos() {
                                 {evento.destacado ? "Destacado" : " Destacar "}
                               </Button>
 
-                              {/* BOTÓN DE PAGOS */}
-                              <Button
-                                size="sm"
-                                variant="solid"
-                                bg="green.500" // Color distintivo
-                                color="white"
-                                _hover={{ bg: "green.600" }}
-                                onClick={() => navigate(`/eventos/${evento.id_evento}/pagos`)}
-                                title="Gestionar Pagos"
-                              >
-                                <Box as={FaMoneyBillWave} mr={1} /> Pagos
-                              </Button>
+                              {/* 🔹 BOTÓN DE PAGOS (SOLO RESPONSABLE) */}
+                              {roleName === 'Responsable' && (
+                                <Button
+                                  size="sm"
+                                  variant="solid"
+                                  bg="green.500"
+                                  color="white"
+                                  _hover={{ bg: "green.600" }}
+                                  onClick={() => navigate(`/eventos/${evento.id_evento}/pagos`)}
+                                  title="Gestionar Pagos"
+                                >
+                                  <Box as={FaMoneyBillWave} mr={1} /> Pagos
+                                </Button>
+                              )}
 
-                              {/* Botón Ver Detalle (Existente) */}
+                              {/* Botón Ver Detalle */}
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -337,8 +338,8 @@ export default function GestionEventos() {
                                     </>
                                   )}
 
-                                  {/* En Curso / Cerrado -> Finalizar */}
-                                  {(evento.estado === 'En_Curso' || evento.estado === 'INSCRIPCION_CERRADA') && (
+                                  {/* En Curso / Cerrado -> Finalizar (SOLO RESPONSABLE) */}
+                                  {(evento.estado === 'En_Curso' || evento.estado === 'INSCRIPCION_CERRADA') && roleName === 'Responsable' && (
                                     <MenuItem value="finalizar" onClick={() => handleChangeEstado(evento.id_evento, 'Finalizado')} gap={2}>
                                       <Box as={FaCheck} color="gray.500" /> Finalizar Evento
                                     </MenuItem>
