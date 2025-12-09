@@ -5,26 +5,27 @@ import {
     Box, Button, Flex, Heading, Input,
     Textarea, Stack, Text,
     Badge, Table,
+    useBreakpointValue,
     Field,
     NativeSelect,
     Link,
     Spinner,
     Center,
-    Icon
-} from "@chakra-ui/react";
+    Icon} from "@chakra-ui/react";
 import GenericDialog from "@/components/ui/dialog";
 import { toaster } from "@/components/ui/toaster";
 import { FaFileAlt, FaExternalLinkAlt, FaInfoCircle } from "react-icons/fa";
+import NavBar from "@/components/ui/NavBar"; // 🔹 IMPORTANTE: Importamos la NavBar
 
 // Paleta de colores consistente
 const ThemeColors = {
-    headerBg: "#3B5BDB", // Azul fuerte del header
-    bg: "#F5F7FA",       // Fondo gris muy claro
+    // headerBg: "#3B5BDB", // Ya no se usa el azul fuerte de cabecera manual
+    bg: "#F5F7FA",
     white: "#FFFFFF",
     textPrimary: "#333333",
     textSecondary: "#666666",
     border: "#E2E8F0",
-    buttonBg: "#3B5BDB",
+    buttonBg: "#800000", // Cambiado al Vino institucional para botones principales
 };
 
 interface Solicitud {
@@ -46,7 +47,6 @@ interface UsuarioLocal {
 
 const Sugerencias = () => {
     const navigate = useNavigate();
-
     // --- ESTADOS GLOBALES ---
     const [rol, setRol] = useState("");
     const [loading, setLoading] = useState(false);
@@ -69,10 +69,15 @@ const Sugerencias = () => {
     // 1. Cargar Datos y Determinar Vista
     useEffect(() => {
         const initData = () => {
-            const storedRole = localStorage.getItem('roleName') || '';
-            const userId = localStorage.getItem('userId') || "";
+            const storedRole = localStorage.getItem('roleName');
+            const userId = localStorage.getItem('userId');
             const userName = localStorage.getItem('userName') || "";
             
+            if (!storedRole || !userId) {
+                navigate("/AccesoDenegado");
+                return;
+            }
+
             const userRol = storedRole.toUpperCase();
             setRol(userRol);
 
@@ -90,7 +95,7 @@ const Sugerencias = () => {
             }
         };
         initData();
-    }, []);
+    }, [navigate]); // Agregamos navigate a dependencias
 
     const fetchSolicitudes = async () => {
         setLoading(true);
@@ -193,125 +198,133 @@ const Sugerencias = () => {
     // ====================================================================
     if (rol === 'DESARROLLADOR') {
         return (
-            <Box bg={ThemeColors.bg} minH="100vh" py={6} px={{ base: 4, md: 8 }}>
-                <Box maxW="1400px" mx="auto">
-                    <Flex justify="space-between" align="center" mb={6}>
-                        <Box>
-                            <Heading size="xl" color={ThemeColors.textPrimary} mb={2}>
-                                Panel de Control de Cambios
-                            </Heading>
-                            <Text color={ThemeColors.textSecondary} fontSize="md">
-                                Solicitudes entrantes sincronizadas con Jira
-                            </Text>
-                        </Box>
-                        <Button onClick={() => navigate("/")} variant="outline">Salir</Button>
-                    </Flex>
+            <Box bg={ThemeColors.bg} minH="100vh">
+                {/* 🔹 NAVBAR AGREGADA */}
+                <NavBar />
 
-                    <Box bg="white" borderRadius="xl" boxShadow="sm" border="1px solid" borderColor={ThemeColors.border} overflow="hidden">
-                        {loading ? (
-                            <Center py={16}><Spinner color={ThemeColors.buttonBg} /></Center>
-                        ) : (
-                            <Box overflowX="auto">
-                                <Table.Root size="md" striped>
-                                    <Table.Header>
-                                        <Table.Row bg="gray.100">
-                                            <Table.ColumnHeader>ID</Table.ColumnHeader>
-                                            <Table.ColumnHeader>Título</Table.ColumnHeader>
-                                            <Table.ColumnHeader>Prioridad</Table.ColumnHeader>
-                                            <Table.ColumnHeader>Estado</Table.ColumnHeader>
-                                            <Table.ColumnHeader textAlign="center">Acción</Table.ColumnHeader>
-                                        </Table.Row>
-                                    </Table.Header>
-                                    <Table.Body>
-                                        {solicitudes.length === 0 ? (
-                                            <Table.Row><Table.Cell colSpan={5} textAlign="center" py={8}>No hay solicitudes.</Table.Cell></Table.Row>
-                                        ) : (
-                                            solicitudes.map((sol) => (
-                                                <Table.Row key={sol.id}>
-                                                    <Table.Cell fontWeight="bold">#{sol.id}</Table.Cell>
-                                                    <Table.Cell>
-                                                        <Text fontWeight="600">{sol.titulo}</Text>
-                                                        <Badge variant="subtle" mt={1}>{sol.moduloAfectado}</Badge>
-                                                    </Table.Cell>
-                                                    <Table.Cell>
-                                                        <Badge colorPalette={sol.prioridad === 'ALTA' ? 'red' : 'blue'}>{sol.prioridad}</Badge>
-                                                    </Table.Cell>
-                                                    <Table.Cell>
-                                                        <Badge colorPalette={sol.estado === 'APROBADO' ? 'green' : sol.estado === 'RECHAZADO' ? 'red' : 'yellow'}>
-                                                            {sol.estado}
-                                                        </Badge>
-                                                    </Table.Cell>
-                                                    <Table.Cell textAlign="center">
-                                                        <Button size="sm" variant="ghost" onClick={() => handleEvaluar(sol)}>
-                                                            {sol.estado === 'PENDIENTE' ? 'Evaluar' : 'Ver Detalle'}
-                                                        </Button>
-                                                    </Table.Cell>
-                                                </Table.Row>
-                                            ))
-                                        )}
-                                    </Table.Body>
-                                </Table.Root>
+                <Box py={8} px={{ base: 4, md: 8 }}>
+                    <Box maxW="1400px" mx="auto">
+                        <Flex justify="space-between" align="center" mb={6}>
+                            <Box>
+                                <Heading size="xl" color={ThemeColors.textPrimary} mb={2}>
+                                    Panel de Control de Cambios
+                                </Heading>
+                                <Text color={ThemeColors.textSecondary} fontSize="md">
+                                    Solicitudes entrantes sincronizadas con Jira
+                                </Text>
                             </Box>
-                        )}
-                    </Box>
+                            {/* El botón Salir ya está en el NavBar */}
+                        </Flex>
 
-                    {/* MODAL DE EVALUACIÓN */}
-                    <GenericDialog 
-                        isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} 
-                        title={`Solicitud #${selectedSol?.id}`} size="lg"
-                        footer={
-                            selectedSol?.estado !== 'APROBADO' && selectedSol?.estado !== 'RECHAZADO' ? (
-                                <Flex gap={3}>
-                                    <Button colorPalette="red" variant="outline" onClick={handleRechazar} loading={actionLoading}>Rechazar</Button>
-                                    <Button bg={ThemeColors.buttonBg} color="white" onClick={handleAprobar} loading={actionLoading}>Aprobar</Button>
-                                </Flex>
-                            ) : <Button onClick={() => setIsModalOpen(false)}>Cerrar</Button>
-                        }
-                    >
-                        {selectedSol && (
-                            <Stack gap={4}>
-                                <Box>
-                                    <Text fontWeight="bold" fontSize="sm" color="gray.500">TÍTULO</Text>
-                                    <Text fontSize="lg" fontWeight="600">{selectedSol.titulo}</Text>
+                        <Box bg="white" borderRadius="xl" boxShadow="sm" border="1px solid" borderColor={ThemeColors.border} overflow="hidden">
+                            {loading ? (
+                                <Center py={16}><Spinner color={ThemeColors.buttonBg} /></Center>
+                            ) : (
+                                <Box overflowX="auto">
+                                    <Table.Root size="md" striped>
+                                        <Table.Header>
+                                            <Table.Row bg="gray.100">
+                                                <Table.ColumnHeader>ID</Table.ColumnHeader>
+                                                <Table.ColumnHeader>Título</Table.ColumnHeader>
+                                                <Table.ColumnHeader>Prioridad</Table.ColumnHeader>
+                                                <Table.ColumnHeader>Estado</Table.ColumnHeader>
+                                                <Table.ColumnHeader textAlign="center">Acción</Table.ColumnHeader>
+                                            </Table.Row>
+                                        </Table.Header>
+                                        <Table.Body>
+                                            {solicitudes.length === 0 ? (
+                                                <Table.Row><Table.Cell colSpan={5} textAlign="center" py={8}>No hay solicitudes.</Table.Cell></Table.Row>
+                                            ) : (
+                                                solicitudes.map((sol) => (
+                                                    <Table.Row key={sol.id}>
+                                                        <Table.Cell fontWeight="bold">#{sol.id}</Table.Cell>
+                                                        <Table.Cell>
+                                                            <Text fontWeight="600">{sol.titulo}</Text>
+                                                            <Badge variant="subtle" mt={1}>{sol.moduloAfectado}</Badge>
+                                                        </Table.Cell>
+                                                        <Table.Cell>
+                                                            <Badge colorPalette={sol.prioridad === 'ALTA' ? 'red' : 'blue'}>{sol.prioridad}</Badge>
+                                                        </Table.Cell>
+                                                        <Table.Cell>
+                                                            <Badge colorPalette={sol.estado === 'APROBADO' ? 'green' : sol.estado === 'RECHAZADO' ? 'red' : 'yellow'}>
+                                                                {sol.estado}
+                                                            </Badge>
+                                                        </Table.Cell>
+                                                        <Table.Cell textAlign="center">
+                                                            <Button size="sm" variant="ghost" onClick={() => handleEvaluar(sol)}>
+                                                                {sol.estado === 'PENDIENTE' ? 'Evaluar' : 'Ver Detalle'}
+                                                            </Button>
+                                                        </Table.Cell>
+                                                    </Table.Row>
+                                                ))
+                                            )}
+                                        </Table.Body>
+                                    </Table.Root>
                                 </Box>
-                                <Box p={4} bg="gray.50" borderRadius="md" border="1px solid" borderColor="gray.200">
-                                    <Text whiteSpace="pre-wrap">{selectedSol.descripcion}</Text>
-                                </Box>
-                                {selectedSol.jiraKey && (
-                                    <Link href={`https://javierpea0n.atlassian.net/browse/${selectedSol.jiraKey}`} target="_blank" color="blue.600" fontWeight="bold">
-                                        Ver en Jira <FaExternalLinkAlt style={{ display: 'inline', marginLeft: '5px' }} />
-                                    </Link>
-                                )}
-                            </Stack>
-                        )}
-                    </GenericDialog>
+                            )}
+                        </Box>
+
+                        {/* MODAL DE EVALUACIÓN */}
+                        <GenericDialog 
+                            isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} 
+                            title={`Solicitud #${selectedSol?.id}`} size="lg"
+                            footer={
+                                selectedSol?.estado !== 'APROBADO' && selectedSol?.estado !== 'RECHAZADO' ? (
+                                    <Flex gap={3}>
+                                        <Button colorPalette="red" variant="outline" onClick={handleRechazar} loading={actionLoading}>Rechazar</Button>
+                                        <Button bg={ThemeColors.buttonBg} color="white" onClick={handleAprobar} loading={actionLoading}>Aprobar</Button>
+                                    </Flex>
+                                ) : <Button onClick={() => setIsModalOpen(false)}>Cerrar</Button>
+                            }
+                        >
+                            {selectedSol && (
+                                <Stack gap={4}>
+                                    <Box>
+                                        <Text fontWeight="bold" fontSize="sm" color="gray.500">TÍTULO</Text>
+                                        <Text fontSize="lg" fontWeight="600">{selectedSol.titulo}</Text>
+                                    </Box>
+                                    <Box p={4} bg="gray.50" borderRadius="md" border="1px solid" borderColor="gray.200">
+                                        <Text whiteSpace="pre-wrap">{selectedSol.descripcion}</Text>
+                                    </Box>
+                                    {selectedSol.jiraKey && (
+                                        <Link href={`https://javierpea0n.atlassian.net/browse/${selectedSol.jiraKey}`} target="_blank" color="blue.600" fontWeight="bold">
+                                            Ver en Jira <FaExternalLinkAlt style={{ display: 'inline', marginLeft: '5px' }} />
+                                        </Link>
+                                    )}
+                                </Stack>
+                            )}
+                        </GenericDialog>
+                    </Box>
                 </Box>
             </Box>
         );
     }
 
     // ====================================================================
-    // VISTA 2: FORMULARIO (Para Usuario Final y Admin) - SIN WIDGETS
+    // VISTA 2: FORMULARIO (Para Usuario Final y Admin)
     // ====================================================================
     return (
-        <Box bg={ThemeColors.bg} minH="100vh" pb={10}>
+        <Box bg={ThemeColors.bg} minH="100vh">
             
-            {/* HEADER AZUL */}
-            <Box bg={ThemeColors.headerBg} py={8} px={6} mb={8} boxShadow="md">
-                <Box maxW="800px" mx="auto" textAlign="center">
+            {/* 🔹 NAVBAR AGREGADA */}
+            <NavBar />
+
+            {/* HEADER SIMPLIFICADO (Ya no es azul gigante, más integrado) */}
+            <Box py={8} px={6} textAlign="center">
+                <Box maxW="800px" mx="auto">
                     <Flex align="center" justify="center" gap={3} mb={2}>
-                        <Icon as={FaFileAlt} color="white" boxSize={6} />
-                        <Heading color="white" size="2xl">Sistema de Gestión de Cambios</Heading>
+                        <Icon as={FaFileAlt} color={ThemeColors.buttonBg} boxSize={6} />
+                        <Heading color={ThemeColors.textPrimary} size="2xl">Gestión de Cambios</Heading>
                     </Flex>
-                    <Text color="whiteAlpha.900" fontSize="md">
-                        Solicitud de cambios, mejoras y correcciones
+                    <Text color={ThemeColors.textSecondary} fontSize="md">
+                        Reporte de mejoras, errores y nuevas funcionalidades
                     </Text>
                 </Box>
             </Box>
 
-            {/* CONTENIDO PRINCIPAL - UNA SOLA COLUMNA CENTRAL */}
-            <Box maxW="800px" mx="auto" px={4}>
-                <Box bg="white" shadow="lg" borderRadius="xl" overflow="hidden" borderTop="4px solid" borderColor={ThemeColors.headerBg}>
+            {/* CONTENIDO PRINCIPAL */}
+            <Box maxW="800px" mx="auto" px={4} pb={10}>
+                <Box bg="white" shadow="lg" borderRadius="xl" overflow="hidden" borderTop="4px solid" borderColor={ThemeColors.buttonBg}>
                     <Box p={8}>
                         <form onSubmit={handleSubmit}>
                             <Stack gap={8}>
@@ -319,7 +332,7 @@ const Sugerencias = () => {
                                 {/* SECCIÓN 1: DATOS DEL SOLICITANTE */}
                                 <Box>
                                     <Heading size="md" mb={4} color={ThemeColors.textPrimary} display="flex" alignItems="center" gap={2}>
-                                        <Icon as={FaFileAlt} color={ThemeColors.headerBg} /> Datos del Solicitante
+                                        <Icon as={FaFileAlt} color={ThemeColors.buttonBg} /> Datos del Solicitante
                                     </Heading>
                                     <Flex direction={{ base: "column", md: "row" }} gap={4}>
                                         <Field.Root flex={1}>
@@ -340,7 +353,7 @@ const Sugerencias = () => {
                                     </Heading>
                                     <Stack gap={4}>
                                         <Field.Root>
-                                            <Field.Label fontWeight="bold" color="gray.600">Título</Field.Label>
+                                            <Field.Label fontWeight="bold" color="gray.600">Producto o Sistema (Título) *</Field.Label>
                                             <Input 
                                                 placeholder="Ej: Sistema de Facturación" 
                                                 value={titulo}
@@ -358,7 +371,7 @@ const Sugerencias = () => {
                                                         <option value="CURSOS">Gestión Cursos</option>
                                                         <option value="PAGOS">Pagos</option>
                                                         <option value="NOTAS">Notas</option>
-                                                         <option value="Sugerencias">Sugerencias</option>
+                                                        <option value="SUGERENCIAS">Sugerencias</option>
                                                     </NativeSelect.Field>
                                                     <NativeSelect.Indicator />
                                                 </NativeSelect.Root>
@@ -384,7 +397,7 @@ const Sugerencias = () => {
                                     <Heading size="md" mb={4} color={ThemeColors.textPrimary}>Descripción del Cambio</Heading>
                                     <Stack gap={4}>
                                         <Field.Root>
-                                            <Field.Label fontWeight="bold" color="gray.600">Fecha de entrega</Field.Label>
+                                            <Field.Label fontWeight="bold" color="gray.600">Fecha</Field.Label>
                                             <Input 
                                                 type="date" 
                                                 value={fechaSolicitud}
