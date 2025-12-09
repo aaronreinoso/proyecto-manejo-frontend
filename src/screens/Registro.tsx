@@ -14,6 +14,9 @@ import { useThemeColors } from '../hooks/useThemeColors';
 const BACKGROUND_IMAGE_URL = '/src/img/fondoLogin.jpg';
 const OVERLAY_GRADIENT = "linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6))";
 
+// NOTA: Se han eliminado las constantes PRIMARY_UTA_RED y ACCENT_UTA_RED
+// para usar los colores dinámicos del tema (colors.primary y colors.accent).
+
 // --- INTERFACES ---
 interface Rol {
     id_rol: string;
@@ -51,8 +54,8 @@ const Registro = () => {
     // Estados para lógica académica
     const [facultades, setFacultades] = useState<Facultad[]>([]);
     const [carreras, setCarreras] = useState<Carrera[]>([]);
-    const [selectedFacultad, setSelectedFacultad] = useState<string[]>([]); // Array para Select de Chakra
-    const [selectedCarrera, setSelectedCarrera] = useState<string[]>([]);   // Array para Select de Chakra
+    const [selectedFacultad, setSelectedFacultad] = useState<string[]>([]);
+    const [selectedCarrera, setSelectedCarrera] = useState<string[]>([]);
 
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
@@ -71,6 +74,13 @@ const Registro = () => {
     
     const dropdownBg = useColorModeValue("white", "gray.800");
     const hoverItemBg = useColorModeValue("gray.100", "gray.700");
+
+    // ✅ CORRECCIÓN: Fondo neutral para la caja institucional.
+    const institucionalBg = useColorModeValue("gray.50", "whiteAlpha.50");
+    
+    // ✅ Nuevo color para el fondo del ítem seleccionado en los Selects
+    const selectedItemBg = useColorModeValue("gray.100", "gray.700");
+
 
     // ───────────────────────────────────────────────
     // CARGAR DATOS INICIALES
@@ -116,13 +126,11 @@ const Registro = () => {
         });
     }, [facultades]);
 
-    // Filtramos las carreras, EXCLUYENDO "TODO" de la lista visual para que el usuario no la seleccione manualmente
-    // (Opcional: Si quieres que "TODO" sea invisible en el dropdown, usa el filter extra)
+    // Filtramos las carreras
     const carrerasCollection = useMemo(() => {
         const items: Array<{ label: string; value: string }> = selectedFacultad[0]
             ? carreras
                 .filter(c => c.facultad.id_facultad === selectedFacultad[0])
-                // .filter(c => c.nombre_carrera !== "TODO") // Descomenta si quieres ocultar "TODO" de la lista visual
                 .map(c => ({ label: c.nombre_carrera, value: c.id_carrera }))
             : [];
         
@@ -356,13 +364,15 @@ const Registro = () => {
                             {isUtaEmail && (
                                 <Box 
                                     p={4} 
-                                    bg={useColorModeValue("red.50", "whiteAlpha.50")}
+                                    bg={institucionalBg} 
                                     borderRadius="md" 
                                     borderLeft="4px solid" 
-                                    borderColor={PRIMARY_UTA_RED}
+                                    // ✅ CORRECCIÓN: Usar el color primario del tema
+                                    borderColor={colors.primary} 
                                     animation="fadeIn 0.5s"
                                 >
-                                    <Text fontSize="sm" fontWeight="bold" color={PRIMARY_UTA_RED} mb={3}>
+                                    {/* ✅ CORRECCIÓN: Usar el color primario del tema */}
+                                    <Text fontSize="sm" fontWeight="bold" color={colors.primary} mb={3}>
                                         Información Institucional
                                     </Text>
                                     
@@ -379,7 +389,8 @@ const Registro = () => {
                                                     bg={inputBg}
                                                     borderColor={inputBorder}
                                                     color={inputText}
-                                                    _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
+                                                    // ✅ CORRECCIÓN: Usar el color de acento del tema
+                                                    _focus={{ borderColor: colors.accent, boxShadow: `0 0 0 1px ${colors.accent}` }}
                                                 >
                                                     <Select.ValueText placeholder="Selecciona tu facultad" />
                                                 </Select.Trigger>
@@ -391,7 +402,8 @@ const Registro = () => {
                                                                     key={item.value} 
                                                                     item={item}
                                                                     _hover={{ bg: hoverItemBg }}
-                                                                    _selected={{ bg: "red.50", color: PRIMARY_UTA_RED }}
+                                                                    // ✅ CORRECCIÓN: Usar el color primario del tema para el texto y fondo neutro para el seleccionado
+                                                                    _selected={{ bg: selectedItemBg, color: colors.primary }}
                                                                 >
                                                                     {item.label}
                                                                 </Select.Item>
@@ -415,7 +427,8 @@ const Registro = () => {
                                                         bg={inputBg}
                                                         borderColor={inputBorder}
                                                         color={inputText}
-                                                        _focus={{ borderColor: ACCENT_UTA_RED, boxShadow: `0 0 0 1px ${ACCENT_UTA_RED}` }}
+                                                        // ✅ CORRECCIÓN: Usar el color de acento del tema
+                                                        _focus={{ borderColor: colors.accent, boxShadow: `0 0 0 1px ${colors.accent}` }}
                                                     >
                                                         <Select.ValueText placeholder="Selecciona tu carrera (Opcional si eres Docente)" />
                                                     </Select.Trigger>
@@ -427,7 +440,8 @@ const Registro = () => {
                                                                         key={item.value} 
                                                                         item={item}
                                                                         _hover={{ bg: hoverItemBg }}
-                                                                        _selected={{ bg: "red.50", color: PRIMARY_UTA_RED }}
+                                                                        // ✅ CORRECCIÓN: Usar el color primario del tema para el texto y fondo neutro para el seleccionado
+                                                                        _selected={{ bg: selectedItemBg, color: colors.primary }}
                                                                     >
                                                                         {item.label}
                                                                     </Select.Item>

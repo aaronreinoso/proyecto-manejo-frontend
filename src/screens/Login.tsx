@@ -15,7 +15,7 @@ import {
   Alert,
 } from '@chakra-ui/react';
 import { useState } from 'react';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import { useNavigate, Link as RouterLink, useLocation } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -37,6 +37,7 @@ interface UserResponse {
 
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation(); // 🟢 Hook para saber de dónde venimos
   const colors = useThemeColors();
   const { config } = useConfig();
 
@@ -104,14 +105,32 @@ const Login = () => {
     localStorage.setItem('roleName', roleName);
     localStorage.setItem('userName', userName);
 
+    // 🟢 LÓGICA DE REDIRECCIÓN INTELIGENTE
+    // Si venimos de una página específica (como un evento), volvemos allí
+    // Typescript puede quejarse de 'state' como unknown, hacemos un cast seguro
+    const state = location.state as { from?: string } | null;
+    const from = state?.from;
+
+    if (from) {
+        navigate(from, { replace: true });
+        return;
+    }
+
+    // Si no hay ruta previa, usamos la lógica estándar por roles
     switch (roleName) {
       case 'Administrador':
       case 'Usuario':
         navigate('/home');
         break;
+      
       case "Desarrollador":
         navigate("/Sugerencias");
         break;
+
+      case "Responsable":
+        navigate('/GestionEventos'); 
+        break;
+
       default:
         setError('Rol no reconocido. Acceso denegado.');
         localStorage.clear();

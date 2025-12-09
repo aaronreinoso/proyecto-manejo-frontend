@@ -18,6 +18,7 @@ import Footer from '@/components/ui/Footer';
 import EventCard from '@/components/ui/eventCard';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { useColorModeValue } from '@/components/ui/color-mode';
+import { toaster } from '@/components/ui/toaster';
 
 interface Evento {
   id_evento: string;
@@ -26,6 +27,7 @@ interface Evento {
   estado?: string;
   imagen_url?: string;
   id_inscripcion?: string;
+  estado_inscripcion?: string; // 🟢 AGREGADO
 }
 
 export default function EventosUsuario() {
@@ -100,16 +102,31 @@ export default function EventosUsuario() {
     e.nombre_evento.toLowerCase().includes(term),
   );
 
-  const handleNavigateEstudiante = (evento: Evento) => {
-    if (evento.id_inscripcion) {
-      navigate(`/AulaVirtual/${evento.id_evento}/${evento.id_inscripcion}`);
-    } else {
-      console.warn(
-        'Falta id_inscripcion, navegando en modo vista simple.',
-      );
-      navigate(`/AulaVirtual/${evento.id_evento}`);
+ 
+
+  // 2. Modificar la función handleNavigateEstudiante
+const handleNavigateEstudiante = (evento: Evento) => {
+    if (!evento.id_inscripcion) {
+       console.warn('Falta id_inscripcion');
+       return;
     }
-  };
+
+    // 🟢 LÓGICA DE REDIRECCIÓN SEGÚN ESTADO
+    if (evento.estado_inscripcion === 'PENDIENTE_PAGO') {
+        // Ir a subir comprobante
+        navigate(`/subir-comprobante/${evento.id_inscripcion}`);
+    } else if (evento.estado_inscripcion === 'PAGO_ENVIADO') {
+        // Opcional: Mostrar alerta o ir a detalle bloqueado
+        toaster.create({ 
+            title: "En Revisión", 
+            description: "Tu comprobante está siendo validado por el responsable.", 
+            type: "info" 
+        });
+    } else {
+        // Ir al Aula Virtual (Inscrito/Aprobado)
+        navigate(`/AulaVirtual/${evento.id_evento}/${evento.id_inscripcion}`);
+    }
+};
 
   const handleNavigateDocente = (idEvento: string | number) => {
     navigate(`/AulaVirtual/${idEvento}`);
