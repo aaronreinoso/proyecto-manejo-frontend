@@ -12,8 +12,8 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import ClientAxios from "@/config/axios";
-import { Colors } from "@/theme/Colors";
 import { toaster } from "@/components/ui/toaster";
+import { useConfig } from "@/context/ConfigContext";
 
 // --- Definición de Interfaces ---
 
@@ -38,9 +38,8 @@ interface Asistencia {
   };
 }
 
-// Para buscar al profesor en el staff y obtener su ID válido
 interface Personal {
-  id_evento_personal: string; // UUID
+  id_evento_personal: string;
   usuario: {
     id_usuario: string;
   };
@@ -50,26 +49,27 @@ interface FilaAsistencia {
   id_inscripcion: string;
   nombre_completo: string;
   id_asistencia: number | null;
-  porcentaje_asistencia: number | string; // string temporal para inputs
+  porcentaje_asistencia: number | string;
   observaciones: string;
-  cumple: boolean; // Nuevo campo calculado para el check visual
+  cumple: boolean;
 }
 
 export default function AsistenciaTab({ id }: { id: string }) {
+  const { config } = useConfig();
   const [filas, setFilas] = useState<FilaAsistencia[]>([]);
   const [loading, setLoading] = useState(true);
   const [registradorId, setRegistradorId] = useState<string | null>(null);
-
-  // Configuración del evento (valor por defecto 75% si no está configurado)
   const [minAsistencia, setMinAsistencia] = useState<number>(75);
 
-  // Obtener ID del usuario logueado
+  // Colores dinámicos desde la configuración
+  const primaryColor = config?.color_primario || "#800000";
+  const accentColor = config?.color_acento || "#cc0000";
+
   const currentUserId = localStorage.getItem("userId");
 
   const loadData = async () => {
     setLoading(true);
     try {
-      // 1. Cargar Evento (para configuración), Staff (para permisos), Inscripciones y Asistencias
       const [resEvento, resPersonal, resInscripciones, resAsistencias] =
         await Promise.all([
           ClientAxios.get(`/eventos/${id}`),
@@ -78,13 +78,11 @@ export default function AsistenciaTab({ id }: { id: string }) {
           ClientAxios.get(`/asistencia?evento=${id}`),
         ]);
 
-      // Configurar porcentaje mínimo del evento
       const minPct = resEvento.data.asistencia_minima_pct;
       if (minPct !== undefined && minPct !== null) {
         setMinAsistencia(Number(minPct));
       }
 
-      // Buscar ID del Personal (Profesor Logueado) para poder registrar
       const personal: Personal[] = resPersonal.data;
       const miRegistro = personal.find(
         (p) => p.usuario.id_usuario === currentUserId
@@ -100,11 +98,9 @@ export default function AsistenciaTab({ id }: { id: string }) {
         });
       }
 
-      // Procesar datos para la tabla
       const inscripciones: Inscripcion[] = resInscripciones.data;
       const asistencias: Asistencia[] = resAsistencias.data;
 
-      // Mapa para búsqueda rápida
       const mapaAsistencias = new Map<string, Asistencia>();
       asistencias.forEach((a) => {
         if (a.inscripcion) {
@@ -122,13 +118,12 @@ export default function AsistenciaTab({ id }: { id: string }) {
           id_asistencia: asistenciaExistente?.id_asistencia || null,
           porcentaje_asistencia: porcentaje,
           observaciones: asistenciaExistente?.observaciones || "",
-          // Calculamos si cumple con el mínimo configurado
           cumple: Number(porcentaje) >= (minPct || 75),
         };
       });
 
       setFilas(filasCombinadas);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error al cargar datos de asistencia:", error);
       toaster.create({
         description: "Error al cargar los datos.",
@@ -141,20 +136,19 @@ export default function AsistenciaTab({ id }: { id: string }) {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // Manejador de cambios en los inputs
   const handleInputChange = (
     id_inscripcion: string,
     campo: keyof FilaAsistencia,
-    valor: any
+    valor: string | number | boolean
   ) => {
     setFilas((filasActuales) =>
       filasActuales.map((f) => {
         if (f.id_inscripcion === id_inscripcion) {
           const nuevaFila = { ...f, [campo]: valor };
 
-          // LÓGICA AUTOMÁTICA: Recalcular el check visual si cambia el porcentaje
           if (campo === "porcentaje_asistencia") {
             const valorNum = Number(valor);
             if (!isNaN(valorNum)) {
@@ -169,7 +163,6 @@ export default function AsistenciaTab({ id }: { id: string }) {
   };
 
   const handleGuardarFila = async (fila: FilaAsistencia) => {
-    // Validación de seguridad
     if (!registradorId) {
       toaster.create({
         description: "No tienes permisos para registrar asistencia.",
@@ -192,12 +185,11 @@ export default function AsistenciaTab({ id }: { id: string }) {
         id_inscripcion: fila.id_inscripcion,
         porcentaje_asistencia: pct,
         observaciones: fila.observaciones,
-        id_registrado_por: registradorId, // UUID dinámico
+        id_registrado_por: registradorId,
       };
 
       let response;
       if (fila.id_asistencia) {
-        // UPDATE
         response = await ClientAxios.patch(
           `/asistencia/${fila.id_asistencia}`,
           dto
@@ -207,9 +199,7 @@ export default function AsistenciaTab({ id }: { id: string }) {
           type: "success",
         });
       } else {
-        // CREATE
         response = await ClientAxios.post("/asistencia", dto);
-        // Actualizamos el ID para no crear duplicados si vuelve a guardar
         handleInputChange(
           fila.id_inscripcion,
           "id_asistencia",
@@ -220,9 +210,10 @@ export default function AsistenciaTab({ id }: { id: string }) {
           type: "success",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      const msg = error.response?.data?.message || "Error desconocido";
+      const err = error as { response?: { data?: { message?: string | string[] } } };
+      const msg = err.response?.data?.message || "Error desconocido";
       const descripcion = Array.isArray(msg) ? msg[0] : msg;
 
       toaster.create({
@@ -235,7 +226,7 @@ export default function AsistenciaTab({ id }: { id: string }) {
   if (loading) {
     return (
       <Center p={10}>
-        <Spinner size="xl" color={Colors.primaryColor} />
+        <Spinner size="xl" color={primaryColor} />
       </Center>
     );
   }
@@ -243,7 +234,7 @@ export default function AsistenciaTab({ id }: { id: string }) {
   return (
     <Box>
       <HStack justify="space-between" mb={4}>
-        <Text fontSize="lg" fontWeight="bold" color={Colors.labelColor}>
+        <Text fontSize="lg" fontWeight="bold" color="gray.700">
           Registro de Asistencia
         </Text>
         <Badge colorPalette="blue" variant="subtle" size="lg">
@@ -282,16 +273,15 @@ export default function AsistenciaTab({ id }: { id: string }) {
                     )
                   }
                   w="100px"
-                  borderColor={Colors.inputBorder}
+                  borderColor="gray.300"
                   textAlign="center"
                 />
               </Table.Cell>
 
               <Table.Cell>
-                {/* Checkbox Visual Automático */}
                 <Checkbox.Root
                   checked={fila.cumple}
-                  disabled={true} // Solo lectura (automático)
+                  disabled={true}
                   colorPalette="teal"
                 >
                   <Checkbox.Control />
@@ -313,16 +303,16 @@ export default function AsistenciaTab({ id }: { id: string }) {
                     )
                   }
                   placeholder="Opcional"
-                  borderColor={Colors.inputBorder}
+                  borderColor="gray.300"
                 />
               </Table.Cell>
 
               <Table.Cell>
                 <Button
                   size="sm"
-                  bg={Colors.primaryColor}
+                  bg={primaryColor}
                   color="white"
-                  _hover={{ bg: Colors.hoverColor }}
+                  _hover={{ bg: accentColor }}
                   onClick={() => handleGuardarFila(fila)}
                   disabled={!registradorId}
                 >
