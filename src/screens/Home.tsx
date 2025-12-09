@@ -47,29 +47,44 @@ export default function Home() {
 
   const isAdministrator = roleName === 'Administrador';
 
+  // Estados para eventos
   const [eventosRecomendados, setEventosRecomendados] = useState<Evento[]>([]);
+  const [otrosEventos, setOtrosEventos] = useState<Evento[]>([]); // 🟢 Nuevo estado
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (isAdministrator || !userId) return;
 
-    const fetchEventos = async () => {
+    const fetchData = async () => {
       setLoading(true);
       try {
-        const { data } = await ClientAxios.get(
-          `/eventos/recomendados/${userId}`,
-        );
-        setEventosRecomendados(data);
+        // 🟢 Carga paralela: Recomendados y Todos los publicados
+        const [resRecomendados, resTodos] = await Promise.all([
+            ClientAxios.get<Evento[]>(`/eventos/recomendados/${userId}`),
+            ClientAxios.get<Evento[]>('/eventos/publicados')
+        ]);
+
+        const recomendados = resRecomendados.data;
+        const todos = resTodos.data;
+
+        setEventosRecomendados(recomendados);
+
+        // 🟢 Filtrar: "Otros" son los que NO están en recomendados
+        const idsRecomendados = new Set(recomendados.map(e => e.id_evento));
+        const filtrados = todos.filter(e => !idsRecomendados.has(e.id_evento));
+        
+        setOtrosEventos(filtrados);
+
       } catch (error) {
-        console.error('Error al cargar eventos recomendados:', error);
+        console.error('Error al cargar eventos:', error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchEventos();
+    fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, isAdministrator]);
 
   const heroPadding = useBreakpointValue({ base: 12, md: 20 });
   const heroTitleSize = useBreakpointValue({
@@ -146,52 +161,96 @@ export default function Home() {
         ) : (
           /* VISTA DE USUARIO */
           <Box>
-            <Heading
-              size="xl"
-              mb={6}
-              color={colors.primary}
-              borderBottom="2px solid"
-              borderColor={colors.primaryLight}
-              pb={2}
-            >
-              📚 Eventos Recomendados para Ti
-            </Heading>
-            <Text mb={6} color="gray.600">
-              Basado en tu carrera y facultad.
-            </Text>
-
             {loading ? (
               <Center py={20}>
                 <Spinner size="xl" color={colors.primary} />
               </Center>
-            ) : eventosRecomendados.length > 0 ? (
-              <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
-                {eventosRecomendados.map((evento) => (
-                  <EventCard
-                    key={evento.id_evento}
-                    id={evento.id_evento}
-                    nombre={evento.nombre_evento}
-                    imagenUrl={evento.imagen_url}
-                    duracion={evento.numero_horas}
-                    estado={evento.estado}
-                    onClick={(id) => navigate(`/ver-evento/${id}`)}
-                  />
-                ))}
-              </SimpleGrid>
             ) : (
-              <Flex
-                direction="column"
-                align="center"
-                justify="center"
-                bg={cardBg}
-                p={10}
-                borderRadius="lg"
-                boxShadow="sm"
-              >
-                <Text fontSize="lg" color="gray.500">
-                  No hay eventos disponibles para tu perfil en este momento.
-                </Text>
-              </Flex>
+                <>
+                    {/* SECCIÓN 1: RECOMENDADOS */}
+                    <Box mb={12}>
+                        <Heading
+                        size="xl"
+                        mb={6}
+                        color={colors.primary}
+                        borderBottom="2px solid"
+                        borderColor={colors.primaryLight}
+                        pb={2}
+                        >
+                        📚 Eventos Recomendados para Ti
+                        </Heading>
+                        <Text mb={6} color="gray.600">
+                        Basado en tu carrera y facultad.
+                        </Text>
+
+                        {eventosRecomendados.length > 0 ? (
+                        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
+                            {eventosRecomendados.map((evento) => (
+                            <EventCard
+                                key={evento.id_evento}
+                                id={evento.id_evento}
+                                nombre={evento.nombre_evento}
+                                imagenUrl={evento.imagen_url}
+                                duracion={evento.numero_horas}
+                                estado={evento.estado}
+                                onClick={(id) => navigate(`/ver-evento/${id}`)}
+                            />
+                            ))}
+                        </SimpleGrid>
+                        ) : (
+                        <Flex
+                            direction="column"
+                            align="center"
+                            justify="center"
+                            bg={cardBg}
+                            p={10}
+                            borderRadius="lg"
+                            boxShadow="sm"
+                        >
+                            <Text fontSize="lg" color="gray.500">
+                            No encontramos recomendaciones específicas para tu perfil por ahora.
+                            </Text>
+                        </Flex>
+                        )}
+                    </Box>
+
+                    {/* SECCIÓN 2: OTROS EVENTOS (🟢 NUEVO) */}
+                    <Box>
+                        <Heading
+                        size="xl"
+                        mb={6}
+                        color={colors.primary}
+                        borderBottom="2px solid"
+                        borderColor={colors.primaryLight}
+                        pb={2}
+                        >
+                        🌐 Explora Más Cursos
+                        </Heading>
+                        
+                        {otrosEventos.length > 0 ? (
+                            <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
+                                {otrosEventos.map((evento) => (
+                                <EventCard
+                                    key={evento.id_evento}
+                                    id={evento.id_evento}
+                                    nombre={evento.nombre_evento}
+                                    imagenUrl={evento.imagen_url}
+                                    duracion={evento.numero_horas}
+                                    estado={evento.estado}
+                                    onClick={(id) => navigate(`/ver-evento/${id}`)}
+                                />
+                                ))}
+                            </SimpleGrid>
+                        ) : (
+                            <Text color="gray.500" textAlign="center" py={4}>
+                                {eventosRecomendados.length > 0 
+                                    ? "¡Ya estás viendo todos los cursos disponibles en tus recomendaciones!" 
+                                    : "No hay más cursos disponibles por el momento."
+                                }
+                            </Text>
+                        )}
+                    </Box>
+                </>
             )}
           </Box>
         )}

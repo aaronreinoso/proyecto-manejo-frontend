@@ -7,6 +7,8 @@ import ProtectedRoute from "./components/ProtrctedRoute";
 import Registro from "./screens/Registro";
 import GestionUsuarios from "./screens/GestionUsuarios";
 import CrearUsuario from "./screens/CrearUsuario";
+import SubirComprobante from "./screens/Eventos/SubirComprobante";
+import GestionPagosEvento from "./screens/Eventos/GestionPagosEvento";
 
 // 📌 IMPORTS NUEVOS PARA EL MÓDULO DE EVENTOS
 import GestionEventos from "./screens/Eventos/GestionEventos";
@@ -20,119 +22,152 @@ import EventosUsuario from "./screens/EventosUsuario";
 import AulaVirtual from "./screens/Aulavirtual/Aulavirtual";
 import Sugerencias from "./screens/Sugerencias";
 
+import Cursos from "./screens/CursosH";
+import InscripcionEvento from "./screens/Eventos/InscripcionEvento";
+
 // 📌 IMPORTS PARA CONFIGURACIÓN DEL SITIO
 import ConfiguracionSitio from "./screens/ConfiguracionSitio";
 
 export default function App() {
   return (
     <BrowserRouter>
-        <Routes>
-          {/* rutas públicas */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/registro" element={<Registro />} />
-          <Route path="/nosotros" element={<Nosotros />} />
-          <Route path="/ver-evento/:id" element={<VerEventoPublico />} />
+      <Routes>
+        {/* rutas públicas */}
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<Registro />} />
+        <Route path="/nosotros" element={<Nosotros />} />
+        <Route path="/ver-evento/:id" element={<VerEventoPublico />} />
+        <Route path="/cursos" element={<Cursos />} />
 
-          <Route
-            path="/AulaVirtual/:idEvento/:idInscripcion?"
-            element={
-              <ProtectedRoute
-                allowedRoles={["Administrador", "Usuario", "Docente"]}
-              >
-                <AulaVirtual />
-              </ProtectedRoute>
-            }
-          />
 
-          {/* rutas de admin y usuario */}
-          <Route
-            path="/home"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
-                <Home />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/Perfil"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
-                <Perfil />
-              </ProtectedRoute>
-            }
-          />
+        <Route path="/inscripcion-evento/:id" element={
+          <ProtectedRoute allowedRoles={["Usuario"]}>
+            <InscripcionEvento />
+          </ProtectedRoute>
+        } />
 
-          {/* rutas de admin */}
-          <Route
-            path="/GestionUsuarios"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador"]}>
-                <GestionUsuarios />
-              </ProtectedRoute>
-            }
-          />
 
-          <Route
-            path="/CrearUsuario"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador"]}>
-                <CrearUsuario />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/GestionEventos"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador"]}>
-                <GestionEventos />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/CrearEvento"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador"]}>
-                <CrearEvento />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/Evento/:id"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador"]}>
-                <EventoDetalle />
-              </ProtectedRoute>
-            }
-          />
 
-          <Route
-            path="/Evento/:id/configurar"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador"]}>
-                <ConfigurarEvento />
-              </ProtectedRoute>
-            }
-          />
+        <Route
+          path="/eventos/:id/pagos"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Responsable"]}>
+              <GestionPagosEvento />
+            </ProtectedRoute>
+          }
+        />
 
-          {/* 📌 NUEVA RUTA: CONFIGURACIÓN DEL SITIO (Solo Admin) */}
-          <Route
-            path="/configuracion-sitio"
-            element={
-              <ProtectedRoute allowedRoles={["Administrador"]}>
-                <ConfiguracionSitio />
-              </ProtectedRoute>
-            }
-          />
+        <Route
+          path="/subir-comprobante/:idInscripcion"
+          element={
+            <ProtectedRoute allowedRoles={["Usuario"]}>
+              <SubirComprobante />
+            </ProtectedRoute>
+          }
+        />
 
-          <Route
-            path="/EventosUsuario"
-            element={
-              <ProtectedRoute allowedRoles={["Usuario"]}>
-                <EventosUsuario />
-              </ProtectedRoute>
-            }
-          />
+        <Route
+          path="/AulaVirtual/:idEvento/:idInscripcion?"
+          element={
+            <ProtectedRoute
+              allowedRoles={["Administrador", "Usuario", "Docente", "Responsable"]}
+            >
+              <AulaVirtual />
+            </ProtectedRoute>
+          }
+        />
+
+
+
+        {/* rutas de admin y usuario */}
+        <Route
+          path="/home"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario", "Responsable"]}>
+              <Home />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/Perfil"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario"]}>
+              <Perfil />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* rutas de admin */}
+        <Route
+          path="/GestionUsuarios"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador"]}>
+              <GestionUsuarios />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/CrearUsuario"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador"]}>
+              <CrearUsuario />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/GestionEventos"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Responsable"]}>
+              <GestionEventos />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/CrearEvento"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador"]}>
+              <CrearEvento />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/Evento/:id"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Responsable"]}>
+              <EventoDetalle />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/Evento/:id/configurar"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador", "Responsable"]}>
+              <ConfigurarEvento />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* 📌 NUEVA RUTA: CONFIGURACIÓN DEL SITIO (Solo Admin) */}
+        <Route
+          path="/configuracion-sitio"
+          element={
+            <ProtectedRoute allowedRoles={["Administrador"]}>
+              <ConfiguracionSitio />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/EventosUsuario"
+          element={
+            <ProtectedRoute allowedRoles={["Usuario"]}>
+              <EventosUsuario />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/Sugerencias"
           element={
@@ -145,9 +180,9 @@ export default function App() {
 
         {/* ruta de acceso denegado */}
 
-          {/* ruta de acceso denegado */}
-          <Route path="/acceso-denegado" element={<AccesoDenegado />} />
-        </Routes>
-      </BrowserRouter>
+        {/* ruta de acceso denegado */}
+        <Route path="/acceso-denegado" element={<AccesoDenegado />} />
+      </Routes>
+    </BrowserRouter>
   );
 }

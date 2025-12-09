@@ -79,15 +79,20 @@ const ListUsuarios = () => {
     const fetchRoles = async () => {
         try {
             const { data } = await ClientAxios.get<Rol[]>('/rol');
+            // 🔹 CAMBIO AQUÍ: Filtramos por 'Administrador' y 'Responsable'
             const rolesFiltrados = data.filter(
-                r => r.nombre_rol === 'Usuario' || r.nombre_rol === 'Administrador'
+                r => r.nombre_rol === 'Administrador' || r.nombre_rol === 'Responsable'
             );
+            
             setRoles(rolesFiltrados);
+            
+            // Seleccionar el primero por defecto si hay resultados
             if (rolesFiltrados.length > 0) {
                 setIdRol(rolesFiltrados[0].id_rol);
             }
         } catch (err) {
             console.error("Error al cargar roles:", err);
+            setError("Error al cargar la lista de roles.");
         }
     };
 
@@ -119,6 +124,7 @@ const ListUsuarios = () => {
         setCedula("");
         setEmail("");
         setFechaNacimiento("");
+        // Reiniciar el rol seleccionado al primero disponible
         if (roles.length > 0) {
             setIdRol(roles[0].id_rol);
         }
@@ -144,7 +150,7 @@ const ListUsuarios = () => {
                 apellidos,
                 cedula,
                 email,
-                password: cedula,
+                password: cedula, // Contraseña por defecto = Cédula
                 fecha_nacimiento,
                 id_rol: id_rol,
                 perfil_completo: false,
@@ -180,7 +186,9 @@ const ListUsuarios = () => {
             });
     }, [usuarios, filtro, currentUserId]);
 
-    // Vista del formulario
+    // ─────────────────────────────────────────────────────────────
+    // RENDER: FORMULARIO DE CREACIÓN
+    // ─────────────────────────────────────────────────────────────
     if (mostrarFormulario) {
         return (
             <Box bg={colors.background} minH="100vh" py={8} px={4}>
@@ -192,7 +200,7 @@ const ListUsuarios = () => {
                                 Crear Nuevo Usuario
                             </Heading>
                             <Text color="gray.600" fontSize="md">
-                                Complete los datos del nuevo usuario
+                                Ingrese los datos para registrar un Administrador o Responsable
                             </Text>
                         </Box>
                     </Flex>
@@ -324,6 +332,7 @@ const ListUsuarios = () => {
                                             color="gray.800"
                                             bg="white"
                                         >
+                                            {roles.length === 0 && <option>No hay roles disponibles</option>}
                                             {roles.map((rol) => (
                                                 <option
                                                     key={rol.id_rol}
@@ -382,7 +391,9 @@ const ListUsuarios = () => {
         );
     }
 
-    // Vista de la tabla
+    // ─────────────────────────────────────────────────────────────
+    // RENDER: TABLA DE USUARIOS
+    // ─────────────────────────────────────────────────────────────
     return (
         <Box bg={colors.background} minH="100vh" py={6} px={{ base: 4, md: 8 }}>
             <Box maxW="1400px" mx="auto">

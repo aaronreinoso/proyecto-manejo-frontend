@@ -60,6 +60,7 @@ export default function Navbar() {
         <HStack display={{ base: 'none', md: 'flex' }}>
           <NavLink to="/">Inicio</NavLink>
           <NavLink to="/nosotros">Nosotros</NavLink>
+          
         </HStack>
 
         <Button

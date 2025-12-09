@@ -7,7 +7,10 @@ import { LuSettings } from 'react-icons/lu';
 import { useThemeColors } from '@/hooks/useThemeColors';
 
 const NavBarAdmin = () => {
-  const userEmail = localStorage.getItem('userName') || 'Administrador';
+  // Obtener rol del usuario
+  const roleName = localStorage.getItem('roleName') || '';
+  
+  const userEmail = localStorage.getItem('userName') || 'Usuario';
   const userNameOnly =
     userEmail.split('@')[0].charAt(0).toUpperCase() +
     userEmail.split('@')[0].slice(1);
@@ -21,13 +24,38 @@ const NavBarAdmin = () => {
     navigate('/');
   };
 
-  const menuItems = [
-    { path: '/Home', label: 'Inicio' },
-    { path: '/GestionUsuarios', label: 'Usuarios' },
-    { path: '/GestionEventos', label: 'Eventos' },
-    { path: '/Sugerencias', label: 'Sugerencias' },
-    { path: '/configuracion-sitio', label: 'Configuración', icon: LuSettings },
+  // 🔹 CAMBIO AQUÍ: Definir roles permitidos para cada ruta
+  const allMenuItems = [
+    { 
+      path: '/Home', 
+      label: 'Inicio', 
+      roles: ['Administrador', 'Responsable'] 
+    },
+    { 
+      path: '/GestionUsuarios', 
+      label: 'Usuarios', 
+      roles: ['Administrador'] 
+    },
+    { 
+      path: '/GestionEventos', 
+      label: 'Eventos', 
+      roles: ['Administrador', 'Responsable'] 
+    },
+    { 
+      path: '/Sugerencias', 
+      label: 'Sugerencias', 
+      roles: ['Administrador'] // Quita 'Responsable' si no quieres que lo vea
+    },
+    { 
+      path: '/configuracion-sitio', 
+      label: 'Configuración', 
+      icon: LuSettings, 
+      roles: ['Administrador'] 
+    },
   ];
+
+  // 🔹 FILTRADO: Solo mostrar items donde el rol actual esté incluido
+  const menuItems = allMenuItems.filter(item => item.roles.includes(roleName));
 
   // Avatar con iniciales
   const getInitials = (name: string) =>
@@ -86,7 +114,7 @@ const NavBarAdmin = () => {
                 letterSpacing="widest"
                 textTransform="uppercase"
               >
-                Panel Administrativo
+                Panel {roleName === 'Responsable' ? 'Responsable' : 'Administrativo'}
               </Text>
 
               <Heading

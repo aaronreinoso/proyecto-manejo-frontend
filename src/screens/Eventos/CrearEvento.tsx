@@ -66,9 +66,9 @@ export default function CrearEvento() {
         const tipos: TipoEvento[] = resTipos.data;
         const usuarios: Usuario[] = resUsuarios.data;
 
-        // Filtra usuarios que NO sean 'Administrador' (para que solo sean docentes/staff)
+        // 🔹 CAMBIO AQUÍ: Filtra usuarios para mostrar SOLO los que tienen rol 'Responsable'
         const encargados = usuarios.filter(
-          u => u.rol.nombre_rol !== 'Administrador'
+          u => u.rol.nombre_rol === 'Responsable'
         );
 
         setTiposList(tipos);
