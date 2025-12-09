@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { documentoUsuarioService } from '../../services/documentoUsuario.service';
-import { requerimientoService } from '../../services/requerimiento.service';
-import { inscripcionService } from '../../services/inscripcion.service';
+import { requerimientoInscripcionService } from '../../services/requerimientoInscripcion.service';
 import {
   Requerimiento,
   TipoRequerimiento,
@@ -50,11 +49,11 @@ const InscripcionConRequisitos: React.FC = () => {
       setLoading(true);
 
       // Cargar datos del evento
-      const eventoData = await inscripcionService.getEvento(eventoId!);
+      const eventoData = await requerimientoInscripcionService.getEvento(eventoId!);
       setEvento(eventoData);
 
       // Cargar requerimientos del evento
-      const reqs = await requerimientoService.getByEvento(eventoId!);
+      const reqs = await requerimientoInscripcionService.getByEvento(eventoId!);
       const generales = reqs.filter(
         (r) => r.tipo_requerimiento === TipoRequerimiento.GENERAL
       );
@@ -142,7 +141,7 @@ const InscripcionConRequisitos: React.FC = () => {
       }
 
       // Crear inscripción
-      await inscripcionService.create({
+      await requerimientoInscripcionService.create({
         evento_id: eventoId!,
         documentos_especificos: archivosSubidos,
       });

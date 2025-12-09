@@ -30,7 +30,17 @@ const NavBarUser = () => {
     },
     {
       path: '/EventosUsuario',
-      label: 'Mis Eventos ',
+      label: 'Mis Eventos',
+    },
+    { 
+      path: '/documentos-generales', 
+      label: 'Documentos', 
+      roles: ['Administrador', 'Usuario', 'Responsable', 'Desarrollador'] 
+    },
+    { 
+      path: '/responsable/validar-documentos', 
+      label: 'Validacion Documentos', 
+      roles: ['Administrador', 'Usuario', 'Responsable', 'Desarrollador'] 
     },
     {
       path: '/Sugerencias',

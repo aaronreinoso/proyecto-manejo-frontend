@@ -1,3 +1,4 @@
+app.tsx
 import { Routes, Route, BrowserRouter } from "react-router-dom";
 import Landing from "./screens/Landing";
 import Login from "./screens/Login";
@@ -23,9 +24,9 @@ import Sugerencias from "./screens/Sugerencias";
 import Cursos from "./screens/CursosH";
 import InscripcionEvento from "./screens/Eventos/InscripcionEvento";
 import ConfiguracionSitio from "./screens/ConfiguracionSitio";
-import SubirDocumentosGenerales from '../components/perfil/SubirDocumentosGenerales';
-import ValidarDocumentosResponsable from '../components/responsable/ValidarDocumentosResponsable';
-import InscripcionConRequisitos from '../components/inscripcion/InscripcionConRequisitos';
+import SubirDocumentosGenerales from '../src/components/perfil/SubirDocumentosGenerales';
+import ValidarDocumentosResponsable from '../src/components/responsable/ValidarDocumentosResponsable';
+import InscripcionConRequisitos from '../src/components/inscripcion/InscripcionConRequisitos';
 
 export default function App() {
   return (
@@ -160,10 +161,10 @@ export default function App() {
         />
 
         <Route 
-          path="/perfil/documentos" 
+          path="/documentos-generales" 
             element={
               <ProtectedRoute allowedRoles={["Administrador", "Usuario","Responsable", "Desarrollador"]}>
-                <SubirDocumentosGenerales />
+                <SubirDocumentosGenerales/>
             </ProtectedRoute>
           } 
         />
@@ -180,7 +181,7 @@ export default function App() {
       <Route 
         path="/responsable/validar-documentos" 
           element={
-            <ProtectedRoute allowedRoles={["Responsable"]}>
+            <ProtectedRoute allowedRoles={["Usuario","Responsable"]}>
               <ValidarDocumentosResponsable />
             </ProtectedRoute>
           }
@@ -202,10 +203,6 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
-
-        {/* ruta de acceso denegado */}
-
         {/* ruta de acceso denegado */}
         <Route path="/acceso-denegado" element={<AccesoDenegado />} />
       </Routes>
