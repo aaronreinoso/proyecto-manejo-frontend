@@ -304,7 +304,7 @@ export default function GestionEventos() {
                                 borderColor={colors.primary}
                                 color={colors.primary}
                                 _hover={{ bg: `${colors.primary}15` }}
-                                onClick={() => navigate(`/Evento/${evento.id_evento}`)}
+                                onClick={() => navigate(`/Evento/${evento.id_evento}/configurar`)}
                               >
                                 Detalle
                               </Button>

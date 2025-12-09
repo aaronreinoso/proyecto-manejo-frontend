@@ -1,311 +1,133 @@
-import { Box, Button, Field, Input, Heading, Flex, Text, Stack } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
-import ClientAxios from "@/config/axios";
+import { 
+    Box, Heading, Input, Button, Stack, Text, Flex, 
+    NativeSelect, Spinner 
+} from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
+import ClientAxios from "@/config/axios";
 import NavBar from "@/components/ui/NavBar";
-import GenericSelect from "@/components/ui/select";
+import { toaster } from "@/components/ui/toaster";
 import { useThemeColors } from "@/hooks/useThemeColors";
 
-// Interfaces
-interface TipoEvento {
-  id_tipo_evento: string;
-  nombre_tipo: string;
-  // 🟢 KAN-15: Agregamos estas propiedades para la lógica condicional
-  requiere_nota: boolean;
-  requiere_asistencia: boolean;
-}
-
 interface Usuario {
-  id_usuario: string;
-  nombres: string;
-  apellidos: string;
-  rol: { nombre_rol: string };
+    id_usuario: string;
+    nombres: string;
+    apellidos: string;
+    rol?: { nombre_rol: string };
 }
 
-// 🔹 Opciones estáticas para Modalidad
-const opcionesModalidad = [
-  { label: "Presencial", value: "PRESENCIAL" },
-  { label: "Virtual", value: "VIRTUAL" },
-  { label: "Híbrido", value: "HIBRIDO" },
-];
 
 export default function CrearEvento() {
-  const navigate = useNavigate();
-  const colors = useThemeColors();
+    const navigate = useNavigate();
+    const colors = useThemeColors();
+    
+    const [nombre, setNombre] = useState("");
+    const [idEncargado, setIdEncargado] = useState("");
+    const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+    const [loading, setLoading] = useState(false);
 
-  // Estados del formulario básicos
-  const [nombre_evento, setNombre] = useState("");
-  const [id_tipo_evento, setIdTipoEvento] = useState("");
-  const [id_encargado, setIdEncargado] = useState("");
-  const [modalidad, setModalidad] = useState("");
+    // 1. Cargar lista de posibles Responsables
+    useEffect(() => {
+        const fetchUsuarios = async () => {
+            try {
+                // Asumiendo que tienes un endpoint para listar usuarios
+                const { data } = await ClientAxios.get<Usuario[]>("/usuario");
+                // Opcional: Filtrar solo los que tienen rol de Responsable si tu backend devuelve el rol
+                setUsuarios(data); 
+            } catch (error) {
+                console.error(error);
+                toaster.create({ title: "Error cargando usuarios", type: "error" });
+            }
+        };
+        fetchUsuarios();
+    }, []);
 
-  // 🟢 KAN-15: Estados para lógica condicional
-  const [nota_aprobacion, setNotaAprobacion] = useState("");
-  const [asistencia_minima_pct, setAsistenciaMinima] = useState("");
-  
-  const [loading, setLoading] = useState(false);
-  const [loadingDropdowns, setLoadingDropdowns] = useState(true);
+    // 2. Crear el "Cascarón" del evento
+    const handleSubmit = async () => {
+        if (!nombre || !idEncargado) {
+            toaster.create({ title: "Faltan datos", description: "Nombre y Encargado son obligatorios", type: "error" });
+            return;
+        }
 
-  // Listas para dropdowns
-  const [tiposList, setTiposList] = useState<TipoEvento[]>([]);
-  const [encargadosList, setEncargadosList] = useState<Usuario[]>([]);
+        setLoading(true);
+        try {
+            await ClientAxios.post("/eventos", {
+                nombre_evento: nombre,
+                id_encargado: idEncargado,
+                // El resto de campos se van vacíos o null
+                estado: "Borrador" // Sugerencia: Que nazca como borrador
+            });
 
-  // 🟢 KAN-15: Detectar tipo seleccionado para mostrar campos
-  const selectedTipo = tiposList.find(t => t.id_tipo_evento === id_tipo_evento);
-
-  // Carga de datos iniciales
-  useEffect(() => {
-    const loadDropdownData = async () => {
-      try {
-        setLoadingDropdowns(true);
-        const [resTipos, resUsuarios] = await Promise.all([
-          ClientAxios.get("/tipo-evento"),
-          ClientAxios.get("/usuario")
-        ]);
-
-        const tipos: TipoEvento[] = resTipos.data;
-        const usuarios: Usuario[] = resUsuarios.data;
-
-        // 🔹 CAMBIO AQUÍ: Filtra usuarios para mostrar SOLO los que tienen rol 'Responsable'
-        const encargados = usuarios.filter(
-          u => u.rol.nombre_rol === 'Responsable'
-        );
-
-        setTiposList(tipos);
-        setEncargadosList(encargados);
-
-        // Valores por defecto
-        if (tipos.length > 0) setIdTipoEvento(tipos[0].id_tipo_evento);
-        if (encargados.length > 0) setIdEncargado(encargados[0].id_usuario);
-        setModalidad("PRESENCIAL");
-
-      } catch (error) {
-        console.error("Error al cargar datos para el formulario:", error);
-      } finally {
-        setLoadingDropdowns(false);
-      }
+            toaster.create({ title: "Evento Creado", description: "El responsable ahora puede configurarlo.", type: "success" });
+            navigate("/GestionEventos");
+        } catch (error: any) {
+            console.error(error);
+            const msg = error.response?.data?.message || "Error al crear";
+            toaster.create({ title: "Error", description: msg, type: "error" });
+        } finally {
+            setLoading(false);
+        }
     };
 
-    loadDropdownData();
-  }, []);
+    return (
+        <Box bg={colors.background} minH="100vh">
+            <NavBar />
+            <Box maxW="600px" mx="auto" mt={10} p={6} bg="white" borderRadius="xl" shadow="md">
+                <Heading mb={6} color={colors.primary} size="lg">Crear Nuevo Curso (Admin)</Heading>
+                
+                <Stack gap={6}>
+                    <Box>
+                        <Text fontWeight="bold" mb={2} color="gray.600">Nombre del Curso</Text>
+                        <Input 
+                            value={nombre} 
+                            onChange={(e) => setNombre(e.target.value)} 
+                            placeholder="Ej: Fundamentos de Java" 
+                            size="lg"
+                        />
+                    </Box>
 
-  const handleCrear = async () => {
-    if (!nombre_evento.trim() || !id_tipo_evento || !id_encargado || !modalidad) {
-        console.error("Faltan datos obligatorios.");
-        alert("Complete todos los campos obligatorios");
-        return;
-    }
+                    <Box>
+                        <Text fontWeight="bold" mb={2} color="gray.600">Asignar Responsable</Text>
+                        <NativeSelect.Root size="lg">
+                            <NativeSelect.Field 
+                                placeholder="Seleccione un encargado..." 
+                                value={idEncargado} 
+                                onChange={(e) => setIdEncargado(e.target.value)}
+                            >
+                                {usuarios.map(user => (
+                                    <option key={user.id_usuario} value={user.id_usuario}>
+                                        {user.nombres} {user.apellidos}
+                                    </option>
+                                ))}
+                            </NativeSelect.Field>
+                            <NativeSelect.Indicator />
+                        </NativeSelect.Root>
+                        <Text fontSize="xs" color="gray.500" mt={1}>
+                            * Este usuario será quien complete la información (fechas, costos, etc.)
+                        </Text>
+                    </Box>
 
-    try {
-      setLoading(true);
-      
-      // Construir payload
-      const payload: any = {
-        nombre_evento,
-        id_tipo_evento,
-        id_encargado,
-        modalidad,
-        // Valores por defecto (se pueden editar luego en Configuración)
-        cupo_maximo: 30, 
-        estado: "Borrador"
-      };
-
-      // 🟢 KAN-15: Agregar campos condicionales si aplica
-      if (selectedTipo?.requiere_nota && nota_aprobacion) {
-        payload.nota_aprobacion = Number(nota_aprobacion);
-      }
-      if (selectedTipo?.requiere_asistencia && asistencia_minima_pct) {
-        payload.asistencia_minima_pct = Number(asistencia_minima_pct);
-      }
-
-      const { data } = await ClientAxios.post("/eventos", payload);
-      
-      // Redirigir al detalle
-      navigate(`/Evento/${data.id_evento}`);
-    } catch (error) {
-      console.error("Error al crear evento:", error);
-      alert("Error al crear el evento");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <Box bg={colors.background} minH="100vh">
-      <NavBar />
-
-      <Box py={8} px={4}>
-        <Box maxW="700px" mx="auto">
-          {/* Header */}
-          <Box mb={8}>
-            <Heading size="xl" color={colors.primary} mb={2}>
-              Crear Nuevo Evento
-            </Heading>
-            <Text color="gray.600" fontSize="md">
-              Complete la información básica del evento
-            </Text>
-          </Box>
-
-          {/* Formulario */}
-          <Box 
-            bg="white"
-            p={8}
-            borderRadius="xl"
-            boxShadow="0 4px 6px rgba(0,0,0,0.07)"
-            border="1px solid"
-            borderColor="gray.200"
-          >
-            <Stack gap={6}>
-              {/* Campo Nombre */}
-              <Field.Root>
-                <Field.Label fontWeight="600" color={colors.primary} mb={2}>
-                  Nombre del Evento *
-                </Field.Label>
-                <Input 
-                  value={nombre_evento} 
-                  onChange={e => setNombre(e.target.value)} 
-                  placeholder="Ej: Taller de Programación Avanzada"
-                  size="lg"
-                  borderColor="gray.300"
-                  color="gray.800"
-                  bg="white"
-                  _focus={{ 
-                    borderColor: colors.primary,
-                    boxShadow: `0 0 0 1px ${colors.primary}`
-                  }}
-                />
-              </Field.Root>
-
-              {/* Campo Tipo Evento */}
-              <Field.Root>
-                <Field.Label fontWeight="600" color={colors.primary} mb={2}>
-                  Tipo de Evento *
-                </Field.Label>
-                <GenericSelect
-                  items={tiposList.map(tipo => ({
-                    label: tipo.nombre_tipo,
-                    value: tipo.id_tipo_evento
-                  }))}
-                  value={id_tipo_evento}
-                  onChange={(value) => setIdTipoEvento(value)}
-                  placeholder={loadingDropdowns ? "Cargando..." : "Selecciona un tipo"}
-                  disabled={loadingDropdowns}
-                  size="lg"
-                />
-              </Field.Root>
-
-              {/* 🟢 KAN-15: Campos Condicionales */}
-              <Flex gap={4} direction={{ base: "column", md: "row" }}>
-                {selectedTipo?.requiere_nota && (
-                  <Field.Root flex={1} animation="fadeIn 0.3s">
-                    <Field.Label fontWeight="600" color={colors.primary} mb={2}>
-                      Nota Mínima (0-100)
-                    </Field.Label>
-                    <Input 
-                      type="number"
-                      value={nota_aprobacion}
-                      onChange={e => setNotaAprobacion(e.target.value)}
-                      placeholder="Ej: 70"
-                      size="lg"
-                      borderColor="gray.300"
-                      bg="white"
-                      color="gray.800"
-                    />
-                  </Field.Root>
-                )}
-
-                {selectedTipo?.requiere_asistencia && (
-                  <Field.Root flex={1} animation="fadeIn 0.3s">
-                    <Field.Label fontWeight="600" color={colors.primary} mb={2}>
-                      Asistencia Mínima (%)
-                    </Field.Label>
-                    <Input 
-                      type="number"
-                      value={asistencia_minima_pct}
-                      onChange={e => setAsistenciaMinima(e.target.value)}
-                      placeholder="Ej: 75"
-                      size="lg"
-                      borderColor="gray.300"
-                      bg="white"
-                      color="gray.800"
-                    />
-                  </Field.Root>
-                )}
-              </Flex>
-
-              {/* Campo Modalidad */}
-              <Field.Root>
-                <Field.Label fontWeight="600" color={colors.primary} mb={2}>
-                  Modalidad *
-                </Field.Label>
-                <GenericSelect
-                  items={opcionesModalidad}
-                  value={modalidad}
-                  onChange={(value) => setModalidad(value)}
-                  placeholder="Selecciona modalidad"
-                  size="lg"
-                />
-              </Field.Root>
-
-              {/* Campo Encargado */}
-              <Field.Root>
-                <Field.Label fontWeight="600" color={colors.primary} mb={2}>
-                  Encargado del Evento *
-                </Field.Label>
-                <GenericSelect
-                  items={encargadosList.map(user => ({
-                    label: `${user.nombres} ${user.apellidos}`,
-                    value: user.id_usuario
-                  }))}
-                  value={id_encargado}
-                  onChange={(value) => setIdEncargado(value)}
-                  placeholder={loadingDropdowns ? "Cargando..." : "Selecciona un encargado"}
-                  disabled={loadingDropdowns}
-                  size="lg"
-                />
-              </Field.Root>
-
-              {/* Botones */}
-              <Flex gap={3} mt={4}>
-                <Button 
-                  variant="outline"
-                  onClick={() => navigate("/GestionEventos")}
-                  size="lg"
-                  flex={1}
-                  borderColor="gray.300"
-                  color="gray.800"
-                  _hover={{ 
-                    bg: "gray.100",
-                    borderColor: "gray.400"
-                  }}
-                  fontWeight="600"
-                >
-                  Cancelar
-                </Button>
-                <Button 
-                  bg={colors.primary}
-                  color="white"
-                  onClick={handleCrear}
-                  loading={loading || loadingDropdowns}
-                  loadingText="Creando..."
-                  size="lg"
-                  flex={1}
-                  _hover={{ 
-                    bg: colors.primaryDark,
-                    transform: "translateY(-1px)",
-                    boxShadow: "lg"
-                  }}
-                  transition="all 0.2s"
-                  fontWeight="600"
-                  disabled={!nombre_evento.trim() || !id_tipo_evento || !id_encargado || !modalidad || loading || loadingDropdowns}
-                >
-                  Crear Evento
-                </Button>
-              </Flex>
-            </Stack>
-          </Box>
+                    <Flex gap={4} mt={4}>
+                        <Button 
+                            flex={1} 
+                            variant="outline" 
+                            onClick={() => navigate("/GestionEventos")}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button 
+                            flex={1} 
+                            bg={colors.primary} 
+                            color="white" 
+                            _hover={{ bg: colors.primaryDark }}
+                            onClick={handleSubmit}
+                            loading={loading}
+                        >
+                            Crear y Asignar
+                        </Button>
+                    </Flex>
+                </Stack>
+            </Box>
         </Box>
-      </Box>
-    </Box>
-  );
+    );
 }
