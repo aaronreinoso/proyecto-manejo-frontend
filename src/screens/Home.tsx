@@ -190,7 +190,7 @@ export default function Home() {
                                 key={evento.id_evento}
                                 id={evento.id_evento}
                                 nombre={evento.nombre_evento}
-                                imagenUrl={evento.imagen_url}
+                                imagenUrl={evento.imagen_url||'/src/img/FISEI.jpg'}
                                 duracion={evento.numero_horas}
                                 estado={evento.estado}
                                 onClick={(id) => navigate(`/ver-evento/${id}`)}
@@ -234,7 +234,7 @@ export default function Home() {
                                     key={evento.id_evento}
                                     id={evento.id_evento}
                                     nombre={evento.nombre_evento}
-                                    imagenUrl={evento.imagen_url}
+                                    imagenUrl={evento.imagen_url||'/src/img/FISEI.jpg'}
                                     duracion={evento.numero_horas}
                                     estado={evento.estado}
                                     onClick={(id) => navigate(`/ver-evento/${id}`)}

@@ -132,6 +132,10 @@ const handleNavigateEstudiante = (evento: Evento) => {
     navigate(`/AulaVirtual/${idEvento}`);
   };
 
+    const handleNavigateEncargado = (idEvento: string | number) => {
+    navigate(`/Evento/${idEvento}/configurar`);
+  };
+
   if (loading) {
     return (
       <Box bg={bgColor} minH="100vh">
@@ -233,7 +237,7 @@ const handleNavigateEstudiante = (evento: Evento) => {
                     duracion={evento.numero_horas}
                     imagenUrl={evento.imagen_url || '/src/img/FISEI.jpg'}
                     estado={evento.estado}
-                    onClick={() => handleNavigateDocente(evento.id_evento)}
+                    onClick={() => handleNavigateEncargado(evento.id_evento)}
                   />
                 ))}
               </SimpleGrid>

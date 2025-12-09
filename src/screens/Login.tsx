@@ -128,7 +128,7 @@ const Login = () => {
         break;
 
       case "Responsable":
-        navigate('/GestionEventos'); 
+        navigate('/home'); 
         break;
 
       default:
