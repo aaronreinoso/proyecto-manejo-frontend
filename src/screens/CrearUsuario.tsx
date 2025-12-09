@@ -16,6 +16,33 @@ import GenericSelect from '@/components/ui/select';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { useColorModeValue } from '@/components/ui/color-mode';
 
+// -------------------- VALIDACIÓN CÉDULA ECUATORIANA --------------------
+const validarCedula = (cedula: string): boolean => {
+  if (!/^\d{10}$/.test(cedula)) return false;
+
+  const provincia = parseInt(cedula.substring(0, 2));
+  if (provincia < 1 || provincia > 24) return false;
+
+  const digitos = cedula.split('').map(Number);
+  const verificador = digitos.pop()!;
+
+  let suma = 0;
+  digitos.forEach((d, i) => {
+    if (i % 2 === 0) {
+      let mult = d * 2;
+      if (mult > 9) mult -= 9;
+      suma += mult;
+    } else {
+      suma += d;
+    }
+  });
+
+  const decena = Math.ceil(suma / 10) * 10;
+  const digitoCalculado = decena - suma;
+
+  return digitoCalculado === verificador;
+};
+
 interface Rol {
   id_rol: string;
   nombre_rol: string;
@@ -105,9 +132,25 @@ const CrearUsuario = () => {
     }
   };
 
-  const isDarkMode =
-    window.matchMedia &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  // -------------------- VALIDACIÓN FECHA DE NACIMIENTO --------------------
+  const validarFechaNacimiento = (fecha: string): boolean => {
+    const nacimiento = new Date(fecha);
+    const hoy = new Date();
+
+    // No puede ser fecha futura
+    if (nacimiento > hoy) return false;
+
+    // Debe tener al menos 18 años
+    const edad = hoy.getFullYear() - nacimiento.getFullYear();
+    const mes = hoy.getMonth() - nacimiento.getMonth();
+    const dia = hoy.getDate() - nacimiento.getDate();
+
+    const esMayor = (edad > 18) ||
+                    (edad === 18 && mes > 0) ||
+                    (edad === 18 && mes === 0 && dia >= 0);
+
+    return esMayor;
+  };
 
   return (
     <Box
@@ -147,11 +190,21 @@ const CrearUsuario = () => {
 
               <Field.Root>
                 <Field.Label color={labelColor}>Cédula</Field.Label>
+
                 <Input
                   type="text"
                   placeholder="Número de cédula"
                   value={cedula}
-                  onChange={(e) => setCedula(e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setCedula(value);
+
+                    if (value.length === 10 && !validarCedula(value)) {
+                      setError("Cédula ecuatoriana inválida");
+                    } else {
+                      setError(null);
+                    }
+                  }}
                   maxLength={10}
                   borderRadius="md"
                   backgroundColor="white"
@@ -162,6 +215,13 @@ const CrearUsuario = () => {
                     boxShadow: `0 0 0 1px ${colors.accent}`,
                   }}
                 />
+
+                {/* 🔥 MENSAJE ROJO BAJO LA CÉDULA */}
+                {error === "Cédula ecuatoriana inválida" && (
+                  <span style={{ color: "red", fontSize: "0.9rem" }}>
+                    {error}
+                  </span>
+                )}
               </Field.Root>
 
               <Field.Root>
@@ -210,11 +270,20 @@ const CrearUsuario = () => {
                 <Input
                   type="date"
                   value={fecha_nacimiento}
-                  onChange={(e) => setFechaNacimiento(e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setFechaNacimiento(value);
+
+                    if (!validarFechaNacimiento(value)) {
+                      setError("Debe ser mayor de edad y no puede ser una fecha futura.");
+                    } else {
+                      setError(null);
+                    }
+                  }}
                   borderRadius="md"
                   backgroundColor="white"
                   borderColor={inputBorder}
-                  color={isDarkMode ? 'white' : 'gray.800'}
+                  color={inputText}
                   _focus={{
                     borderColor: colors.accent,
                     boxShadow: `0 0 0 1px ${colors.accent}`,

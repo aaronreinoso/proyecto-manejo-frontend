@@ -22,6 +22,7 @@ import { FaSave, FaCheckCircle, FaTimesCircle, FaExclamationTriangle } from "rea
 
 interface Inscripcion {
   id_inscripcion: string;
+  estado_inscripcion: string;
   usuario: {
     id_usuario: string;
     nombres: string;
@@ -111,8 +112,14 @@ export default function NotasTab({ id }: { id: string }) {
         mapaNotas.set(n.inscripcion.id_inscripcion, n);
       });
 
+      // 🟢 CORRECCIÓN: Filtramos solo los legalmente inscritos
+      const alumnosValidos = inscripciones.filter(insc => 
+          insc.estado_inscripcion === 'INSCRITO' || 
+          insc.estado_inscripcion === 'APROBADO'
+      );
+
       // Construir filas
-      const filasCombinadas: FilaNota[] = inscripciones.map((insc) => {
+      const filasCombinadas: FilaNota[] = alumnosValidos.map((insc) => {
         const notaExistente = mapaNotas.get(insc.id_inscripcion);
         return {
           id_inscripcion: insc.id_inscripcion,

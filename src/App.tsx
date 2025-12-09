@@ -118,7 +118,7 @@ export default function App() {
         <Route
           path="/GestionEventos"
           element={
-            <ProtectedRoute allowedRoles={["Administrador"]}>
+            <ProtectedRoute allowedRoles={["Administrador", "Responsable"]}>
               <GestionEventos />
             </ProtectedRoute>
           }
