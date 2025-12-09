@@ -14,13 +14,12 @@ import {
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { FaEllipsisV, FaCheck, FaBan, FaPlay, FaLock } from "react-icons/fa";
+import { FaEllipsisV, FaCheck, FaBan, FaPlay, FaLock, FaMoneyBillWave, FaStar } from "react-icons/fa"; // 🔹 Agregado FaStar
 import ClientAxios from "@/config/axios";
 import NavBar from "@/components/ui/NavBar";
 import { toaster } from "@/components/ui/toaster";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { AxiosError } from "axios";
-import { FaMoneyBillWave } from "react-icons/fa";
 
 // --- Interfaces ---
 interface TipoEvento {
@@ -33,6 +32,7 @@ interface Evento {
   nombre_evento: string;
   tipo_evento: TipoEvento;
   estado: string;
+  destacado: boolean; // 🔹 Agregado campo destacado
   encargado: {
     id_usuario: string;
     nombres: string;
@@ -106,6 +106,31 @@ export default function GestionEventos() {
     }
   };
 
+  // 🔹 FUNCIÓN: Alternar Destacado (Lógica idéntica a Cursos.tsx)
+  const toggleDestacado = async (evento: Evento) => {
+    try {
+      const nuevoEstado = !evento.destacado;
+            setEventos(prev => prev.map(e => 
+        e.id_evento === evento.id_evento ? { ...e, destacado: nuevoEstado } : e
+      ));
+
+      // Petición al Backend
+      await ClientAxios.patch(`/eventos/${evento.id_evento}`, {
+        destacado: nuevoEstado
+      });
+
+      toaster.create({ 
+        title: nuevoEstado ? "Evento destacado" : "Evento quitado de destacados", 
+        type: "success" 
+      });
+
+    } catch (error) {
+      console.error("Error actualizando destacado:", error);
+      toaster.create({ title: "Error al actualizar", type: "error" });
+      fetchEventos(); // Revertir cambios si falla
+    }
+  };
+
   // --- Filtrado (Búsqueda por texto) ---
   const eventosFiltrados = eventos.filter((e) =>
     e.nombre_evento.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -150,7 +175,7 @@ export default function GestionEventos() {
               </Text>
             </Box>
 
-            {/* 🔹 CAMBIO AQUÍ: Solo mostrar el botón si NO es Responsable */}
+            {/* 🔹 Solo mostrar el botón si NO es Responsable */}
             {roleName !== 'Responsable' && (
               <Button
                 bg={colors.primary}
@@ -241,11 +266,25 @@ export default function GestionEventos() {
                             </Tag.Root>
                           </Table.Cell>
 
-
                           <Table.Cell py={4} px={6}>
                             <Flex gap={2} align="center">
 
-                              {/* 🆕 BOTÓN DE PAGOS */}
+                              {/* 🔹 BOTÓN DESTACADO (Estilo igual al de Pagos) */}
+                              <Button
+                                size="sm"
+                                variant="solid"
+                                // Si es destacado = Naranja, si no = Gris
+                                bg={evento.destacado ? "orange.400" : "gray.400"}
+                                color="white"
+                                _hover={{ bg: evento.destacado ? "orange.500" : "gray.500" }}
+                                onClick={() => toggleDestacado(evento)}
+                                title={evento.destacado ? "Quitar de destacados" : "Marcar como destacado"}
+                              >
+                                <Box as={FaStar} mr={1} /> 
+                                {evento.destacado ? "Destacado" : " Destacar "}
+                              </Button>
+
+                              {/* BOTÓN DE PAGOS */}
                               <Button
                                 size="sm"
                                 variant="solid"
@@ -261,7 +300,6 @@ export default function GestionEventos() {
                               {/* Botón Ver Detalle (Existente) */}
                               <Button
                                 size="sm"
-                                // ... props existentes ...
                                 variant="outline"
                                 borderColor={colors.primary}
                                 color={colors.primary}

@@ -35,6 +35,7 @@ interface Evento {
     numero_horas?: number;
     estado?: string;
     imagen_url?: string;
+    destacado: boolean;
 }
 
 interface FeatureBlockProps {
@@ -109,7 +110,7 @@ export default function Landing() {
         const fetchEventos = async () => {
             try {
                 setLoading(true);
-                const { data } = await ClientAxios.get('/eventos/publicados');
+                const { data } = await ClientAxios.get('/eventos/destacados');
                 setEventosCargados(data);
             } catch (error) {
                 console.error("Error al cargar eventos publicados:", error);
