@@ -88,7 +88,7 @@ export default function App() {
         <Route
           path="/Perfil"
           element={
-            <ProtectedRoute allowedRoles={["Administrador", "Usuario","Responsable"]}>
+            <ProtectedRoute allowedRoles={["Administrador", "Usuario","Responsable", "Desarrollador"]}>
               <Perfil />
             </ProtectedRoute>
           }

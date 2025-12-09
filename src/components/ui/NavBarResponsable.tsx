@@ -35,10 +35,6 @@ const NavBarResponsable = () => {
       label: 'Gestión Eventos',
     },
     {
-      path: '/EventosUsuario',
-      label: 'Mis Eventos',
-    },
-    {
       path: '/Sugerencias',
       label: 'Sugerencias',
     },

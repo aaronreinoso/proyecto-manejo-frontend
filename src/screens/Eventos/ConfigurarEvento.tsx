@@ -7,7 +7,7 @@ import {
 import { useParams, useNavigate } from 'react-router-dom';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import ClientAxios from "@/config/axios";
-import { FaLock, FaArrowLeft, FaInfoCircle, FaListUl, FaDollarSign, FaUsers } from "react-icons/fa";
+import { FaLock, FaArrowLeft, FaListUl, FaDollarSign, FaUsers, FaClock, FaCog } from "react-icons/fa";
 import ImageUploaderEvento from "@/components/ui/ImageUploaderEvento";
 
 // Imports de Tabs existentes
@@ -45,6 +45,7 @@ interface EventoData {
   requiere_asistencia: boolean;
   asistencia_minima_pct: number | null;
   cupo_maximo: number;
+  numero_horas: number; // <--- 1. NUEVO CAMPO
   imagen_url?: string;
   estado: string;
   modalidad: string;
@@ -95,7 +96,9 @@ function GeneralTab({ id, isLocked, onUpdate }: GeneralTabProps) {
         fecha_inicio_inscripcion: formatDateForInput(data.fecha_inicio_inscripcion),
         fecha_fin_inscripcion: formatDateForInput(data.fecha_fin_inscripcion),
         id_tipo_evento: data.tipo_evento?.id_tipo_evento || "",
-        modalidad: data.modalidad || ""
+        modalidad: data.modalidad || "",
+        // Aseguramos que venga el número, si es null o undefined ponemos 0 o vacío
+        numero_horas: data.numero_horas || 0 
       });
     } catch (error) {
       console.error(error);
@@ -118,6 +121,8 @@ function GeneralTab({ id, isLocked, onUpdate }: GeneralTabProps) {
         nota_aprobacion: evento.requiere_nota ? Number(evento.nota_aprobacion) : null,
         asistencia_minima_pct: evento.requiere_asistencia ? Number(evento.asistencia_minima_pct) : null,
         cupo_maximo: Number(evento.cupo_maximo),
+        // 2. ENVIAR CAMPO AL BACKEND
+        numero_horas: Number(evento.numero_horas),
         id_tipo_evento: Number(evento.id_tipo_evento),
         modalidad: evento.modalidad
       };
@@ -173,7 +178,6 @@ function GeneralTab({ id, isLocked, onUpdate }: GeneralTabProps) {
               />
             </Field.Root>
 
-            {/* 🟢 CORRECCIÓN: 'disabled' movido a NativeSelect.Root */}
             <SimpleGrid columns={{ base: 1, md: 2 }} gap={4} mb={4}>
                 <Field.Root>
                     <Field.Label fontWeight="bold" color={colors.primary}>Tipo de Evento</Field.Label>
@@ -293,6 +297,22 @@ function GeneralTab({ id, isLocked, onUpdate }: GeneralTabProps) {
                     <Field.Label mb={1}>Cupo Máximo</Field.Label>
                     <Input size="sm" type="number" value={evento.cupo_maximo} onChange={(e) => setEvento({ ...evento, cupo_maximo: Number(e.target.value) })} disabled={isLocked} />
                 </Field.Root>
+
+                {/* 3. CAMPO VISUAL DE HORAS */}
+                <Field.Root w="150px">
+                    <Field.Label mb={1} display="flex" alignItems="center" gap={1}>
+                        <FaClock size={12}/> Horas Acad.
+                    </Field.Label>
+                    <Input 
+                        size="sm" 
+                        type="number" 
+                        value={evento.numero_horas} 
+                        onChange={(e) => setEvento({ ...evento, numero_horas: Number(e.target.value) })} 
+                        disabled={isLocked} 
+                        placeholder="Ej: 40"
+                    />
+                </Field.Root>
+
             </Flex>
          </GridItem>
        </SimpleGrid>
@@ -404,17 +424,19 @@ export default function ConfigurarEvento() {
             </Alert.Root>
         )}
 
-        <Tabs.Root defaultValue="general">
+        {/* 4. CAMBIO DE ORDEN DE TABS: 'requisitos' es el default */}
+        <Tabs.Root defaultValue="requisitos">
             
             {/* NAVEGACIÓN */}
             <Box mb={6}>
                 <Tabs.List display="flex" gap={2} flexWrap="wrap" border="none">
                     {[
-                        { label: "General", value: "general", icon: FaInfoCircle },
+                        // Se reordena el array para que General salga al final
                         { label: "Requisitos", value: "requisitos", icon: FaListUl },
                         { label: "Carreras", value: "carreras", icon: FaUsers },
                         { label: "Tarifas", value: "tarifas", icon: FaDollarSign },
                         { label: "Personal", value: "personal", icon: FaUsers },
+                        { label: "Configuración", value: "general", icon: FaCog }, // Cambié el nombre a 'Configuración' e ícono para que tenga sentido al final
                     ].map((tab) => (
                         <Tabs.Trigger
                             key={tab.value}
@@ -447,14 +469,7 @@ export default function ConfigurarEvento() {
                 opacity={isLocked ? 0.7 : 1}
                 pointerEvents={isLocked ? "none" : "auto"}
             >
-                <Tabs.Content value="general">
-                    <GeneralTab 
-                        id={id!} 
-                        isLocked={isLocked} 
-                        onUpdate={() => setRefreshTrigger(prev => prev + 1)} 
-                    />
-                </Tabs.Content>
-
+                {/* 5. REORDENAMIENTO DE CONTENIDOS */}
                 <Tabs.Content value="requisitos">
                     <RequisitosTab id={id!} />
                 </Tabs.Content>
@@ -469,6 +484,15 @@ export default function ConfigurarEvento() {
 
                 <Tabs.Content value="personal">
                     <PersonalTab id={id!} />
+                </Tabs.Content>
+                
+                {/* GeneralTab ahora está al final */}
+                <Tabs.Content value="general">
+                    <GeneralTab 
+                        id={id!} 
+                        isLocked={isLocked} 
+                        onUpdate={() => setRefreshTrigger(prev => prev + 1)} 
+                    />
                 </Tabs.Content>
             </Box>
 

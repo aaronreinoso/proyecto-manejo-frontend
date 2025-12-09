@@ -8,9 +8,12 @@ import { useConfig } from "@/context/ConfigContext";
 
 const NavBarUser = () => {
   const userEmail = localStorage.getItem('userName') || 'Usuario';
+  const userRole = localStorage.getItem('roleName')?.toUpperCase() || '';
+
   const userNameOnly =
     userEmail.split('@')[0].charAt(0).toUpperCase() +
     userEmail.split('@')[0].slice(1);
+    
   const navigate = useNavigate();
   const colors = useThemeColors();
   const { config } = useConfig();
@@ -23,7 +26,8 @@ const NavBarUser = () => {
     navigate('/');
   };
 
-  const menuItems = [
+  // 2. DEFINIR TODOS LOS ITEMS
+  const allMenuItems = [
     {
       path: '/Home',
       label: 'Inicio',
@@ -37,6 +41,12 @@ const NavBarUser = () => {
       label: 'Sugerencias',
     },
   ];
+
+  // 3. FILTRAR SEGÚN EL ROL
+  // Si es DESARROLLADOR, solo mostramos 'Sugerencias'. Si no, mostramos todo.
+  const menuItems = userRole === 'DESARROLLADOR' 
+    ? allMenuItems.filter(item => item.path === '/Sugerencias')
+    : allMenuItems;
 
   // Obtener iniciales del nombre para el avatar
   const getInitials = (name: string) => {
@@ -110,7 +120,7 @@ const NavBarUser = () => {
             </Flex>
           </Flex>
 
-          {/* Acciones del usuario */}
+          {/* Acciones del usuario (Perfil y Cerrar Sesión SIEMPRE visibles) */}
           <Flex align="center" gap={3}>
             <TopActionButton
               ariaLabel="Ver perfil"

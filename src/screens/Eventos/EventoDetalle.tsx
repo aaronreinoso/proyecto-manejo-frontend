@@ -39,6 +39,7 @@ interface Evento {
   requiere_asistencia: boolean;
   asistencia_minima_pct: number | null;
   cupo_maximo: number;
+  numero_horas: number; // <--- 1. NUEVO CAMPO EN INTERFAZ
   imagen_url?: string;
 }
 
@@ -56,7 +57,6 @@ export default function EventoDetalle() {
   const navigate = useNavigate();
   const colors = useThemeColors();
   
-  // Obtener el rol del usuario para controlar la vista
   const roleName = localStorage.getItem("roleName");
 
   const [evento, setEvento] = useState<Evento | null>(null);
@@ -64,7 +64,7 @@ export default function EventoDetalle() {
   const [saving, setSaving] = useState(false);
 
   // ==========================================
-  // Cargar evento con useCallback
+  // Cargar evento
   // ==========================================
   const fetchEvento = useCallback(async () => {
     try {
@@ -101,6 +101,8 @@ export default function EventoDetalle() {
       const payload = {
         ...evento,
         estado: "Abierto",
+        // 2. NUEVO CAMPO EN PAYLOAD
+        numero_horas: Number(evento.numero_horas), 
         nota_aprobacion: evento.requiere_nota ? Number(evento.nota_aprobacion) : null,
         asistencia_minima_pct: evento.requiere_asistencia
           ? Number(evento.asistencia_minima_pct)
@@ -150,9 +152,7 @@ export default function EventoDetalle() {
             Configuración del Evento
           </Heading>
 
-          {/* ============================
-              IMAGEN DEL EVENTO
-          ============================ */}
+          {/* IMAGEN DEL EVENTO */}
           <VStack mb={6}>
             <Image
               borderRadius="xl"
@@ -173,9 +173,7 @@ export default function EventoDetalle() {
             />
           </VStack>
 
-          {/* ============================
-              FORMULARIO PRINCIPAL
-          ============================ */}
+          {/* FORMULARIO PRINCIPAL */}
           <SimpleGrid columns={{ base: 1 }} gap={6}>
             <GridItem>
               <Field.Root mb={4}>
@@ -230,9 +228,7 @@ export default function EventoDetalle() {
               </Field.Root>
             </GridItem>
 
-            {/* ============================
-                FECHAS (INSCRIPCIÓN + EVENTO)
-            ============================ */}
+            {/* FECHAS */}
             <GridItem>
               <Heading size="md" color={colors.primary} mb={4}>
                 Fechas del evento
@@ -297,13 +293,28 @@ export default function EventoDetalle() {
               </Field.Root>
             </GridItem>
 
-            {/* ============================
-                REGLAS DE CERTIFICACIÓN
-            ============================ */}
+            {/* REGLAS DE CERTIFICACIÓN */}
             <GridItem>
               <Heading size="md" color={colors.primary} mb={3}>
                 Reglas de certificación
               </Heading>
+
+              {/* 3. VISUALIZACIÓN DEL NUEVO CAMPO (Número de Horas) */}
+              <Field.Root mb={4}>
+                <Field.Label color={colors.primary}>Número de Horas Académicas</Field.Label>
+                <Input
+                  bg="white"
+                  type="number"
+                  placeholder="Ej: 40"
+                  value={evento.numero_horas}
+                  onChange={(e) =>
+                    setEvento({
+                      ...evento,
+                      numero_horas: Number(e.target.value),
+                    })
+                  }
+                />
+              </Field.Root>
 
               {/* --- Requiere nota --- */}
               <Checkbox.Root
@@ -391,9 +402,7 @@ export default function EventoDetalle() {
             </GridItem>
           </SimpleGrid>
 
-          {/* ============================
-              BOTONES DE ACCIÓN
-          ============================ */}
+          {/* BOTONES DE ACCIÓN */}
           <Flex justify="space-between" mt={8} wrap="wrap" gap={4}>
             <Button
               bg="gray.500"
